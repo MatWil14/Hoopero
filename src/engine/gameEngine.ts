@@ -191,6 +191,16 @@ export function calculateGP(mode: Mode, contractType: string): number {
 
 // ---------- scoring stats ----------
 
+// Hard ceiling on PPG per position — even at the highest OVR/noise roll,
+// scoring stays below the real-world historical scoring-record range.
+const PPG_MAX: Record<Position, number> = {
+  PG: 26,
+  SG: 28,
+  SF: 26,
+  PF: 22,
+  C: 24,
+}
+
 // 0 at OVR 55, 1 at OVR 99, curved quadratically so growth is slow early
 // and accelerates toward the top of the scale (rookies stay well below
 // star-level averages; superstars separate from the pack).
@@ -202,8 +212,11 @@ export function calculatePositionStats(position: Position, ovr: number) {
 
   const val = (range: [number, number]) => Math.round(lerp(range[0], range[1], curve) * noise() * 10) / 10
 
+  const ppgMax = PPG_MAX[position]
+  const ppgRange: [number, number] = [Math.min(base.ppg[0], ppgMax), Math.min(base.ppg[1], ppgMax)]
+
   return {
-    ppg: val(base.ppg),
+    ppg: Math.min(val(ppgRange), ppgMax),
     rpg: val(base.rpg),
     apg: val(base.apg),
   }
@@ -211,7 +224,7 @@ export function calculatePositionStats(position: Position, ovr: number) {
 
 // ---------- contract calc ----------
 
-export function calculateContract(age: number, ovr: number, teamType: Team['type']): number {
+export function calculateContract(age: number, ovr: number, teamType: Team['type'], prevSalary?: number): number {
   let value: number
   if (teamType === 'gleague') {
     value = randFloat(1, 3)
@@ -219,17 +232,28 @@ export function calculateContract(age: number, ovr: number, teamType: Team['type
     value = randFloat(4, 12)
   } else if (age === 18) {
     value = randFloat(2, 5)
-  } else if (ovr <= 70) {
-    value = randFloat(3, 8)
-  } else if (ovr <= 80) {
-    value = randFloat(8, 20)
-  } else if (ovr <= 90) {
-    value = randFloat(20, 40)
-  } else if (ovr <= 95) {
-    value = randFloat(40, 60)
+  } else if (ovr < 70) {
+    value = randFloat(1, 5)
+  } else if (ovr < 75) {
+    value = randFloat(5, 12)
+  } else if (ovr < 80) {
+    value = randFloat(10, 20)
+  } else if (ovr < 85) {
+    value = randFloat(18, 32)
+  } else if (ovr < 90) {
+    value = randFloat(28, 42)
+  } else if (ovr < 95) {
+    value = randFloat(38, 50)
   } else {
-    value = randFloat(60, 80)
+    value = randFloat(45, 55)
   }
+
+  // Smooth year-to-year swings: a new offer can't fall more than $8M or
+  // jump more than $15M relative to the player's previous salary.
+  if (prevSalary !== undefined) {
+    value = clamp(value, prevSalary - 8, prevSalary + 15)
+  }
+
   return Math.round(value * 10) / 10
 }
 
@@ -300,12 +324,13 @@ function buildOption(
   age: number,
   ovr: number,
   contractBonus = 0,
-  extra: Partial<TeamOption> = {}
+  extra: Partial<TeamOption> = {},
+  prevSalary?: number
 ): TeamOption {
   return {
     team,
     contractType,
-    contractValue: Math.round((calculateContract(age, ovr, team.type) + contractBonus) * 10) / 10,
+    contractValue: Math.round((calculateContract(age, ovr, team.type, prevSalary) + contractBonus) * 10) / 10,
     ...extra,
   }
 }
@@ -315,7 +340,7 @@ function contractTypeForTier(team: Team): string {
   return team.tier === 'rebuild' ? 'Two-Way Contract' : 'NBA Roster'
 }
 
-export function buildDraftDecision(lastName: string, age: number, ovr: number, contractBonus = 0): Decision {
+export function buildDraftDecision(lastName: string, age: number, ovr: number, contractBonus = 0, prevSalary?: number): Decision {
   const rebuildTeams = NBA_TEAMS.filter((t) => t.tier === 'rebuild')
   const midTeams = NBA_TEAMS.filter((t) => t.tier === 'mid')
   const eliteTeams = NBA_TEAMS.filter((t) => t.tier === 'elite')
@@ -325,9 +350,9 @@ export function buildDraftDecision(lastName: string, age: number, ovr: number, c
   const elite = pick(eliteTeams)
 
   const options: TeamOption[] = [
-    buildOption(elite, 'NBA Roster', age, ovr, contractBonus),
-    buildOption(mid, 'NBA Roster', age, ovr, contractBonus),
-    buildOption(rebuild, 'Two-Way Contract', age, ovr, contractBonus),
+    buildOption(elite, 'NBA Roster', age, ovr, contractBonus, {}, prevSalary),
+    buildOption(mid, 'NBA Roster', age, ovr, contractBonus, {}, prevSalary),
+    buildOption(rebuild, 'Two-Way Contract', age, ovr, contractBonus, {}, prevSalary),
   ]
 
   return {
@@ -346,7 +371,8 @@ export function buildMarketDecision(
   extraOption: boolean,
   forceSuperteam: boolean,
   forceEurope: boolean,
-  contractBonus = 0
+  contractBonus = 0,
+  prevSalary?: number
 ): Decision {
   const options: TeamOption[] = []
 
@@ -355,8 +381,8 @@ export function buildMarketDecision(
       MINOR_TEAMS.filter((t) => t.type === 'europe'),
       2
     )
-    for (const t of europeTeams) options.push(buildOption(t, 'Europa', age, ovr, contractBonus))
-    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }))
+    for (const t of europeTeams) options.push(buildOption(t, 'Europa', age, ovr, contractBonus, {}, prevSalary))
+    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
     return {
       kind: 'market',
       title: 'MERCADO DE PASES',
@@ -368,7 +394,7 @@ export function buildMarketDecision(
   if (forceSuperteam) {
     const eliteTeams = NBA_TEAMS.filter((t) => t.tier === 'elite' && t.id !== currentTeam.id)
     const superteam = pick(eliteTeams)
-    options.push(buildOption(superteam, 'NBA Roster', age, ovr, contractBonus, { isSuperteamForced: true }))
+    options.push(buildOption(superteam, 'NBA Roster', age, ovr, contractBonus, { isSuperteamForced: true }, prevSalary))
   }
 
   const excludeIds = new Set([currentTeam.id, ...options.map((o) => o.team.id)])
@@ -402,10 +428,10 @@ export function buildMarketDecision(
   }
 
   for (const t of picks) {
-    options.push(buildOption(t, contractTypeForTier(t), age, ovr, contractBonus))
+    options.push(buildOption(t, contractTypeForTier(t), age, ovr, contractBonus, {}, prevSalary))
   }
 
-  options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }))
+  options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
 
   return {
     kind: 'market',
@@ -420,22 +446,23 @@ export function buildGLeagueDecision(
   age: number,
   ovr: number,
   currentTeam: Team,
-  contractBonus = 0
+  contractBonus = 0,
+  prevSalary?: number
 ): Decision {
   const gleague = MINOR_TEAMS.find((t) => t.type === 'gleague')!
   const europe = pick(MINOR_TEAMS.filter((t) => t.type === 'europe'))
 
   const options: TeamOption[] = [
-    buildOption(gleague, 'G League', age, ovr, contractBonus),
-    buildOption(europe, 'Europa', age, ovr, contractBonus),
+    buildOption(gleague, 'G League', age, ovr, contractBonus, {}, prevSalary),
+    buildOption(europe, 'Europa', age, ovr, contractBonus, {}, prevSalary),
   ]
 
   if (ovr > 67) {
     const weakNba = pick(NBA_TEAMS.filter((t) => t.tier === 'rebuild'))
-    options.push(buildOption(weakNba, 'Two-Way Contract', age, ovr, contractBonus))
+    options.push(buildOption(weakNba, 'Two-Way Contract', age, ovr, contractBonus, {}, prevSalary))
   } else {
     const altEurope = pick(MINOR_TEAMS.filter((t) => t.type === 'europe' && t.id !== europe.id))
-    options.push(buildOption(altEurope, 'Europa', age, ovr, contractBonus))
+    options.push(buildOption(altEurope, 'Europa', age, ovr, contractBonus, {}, prevSalary))
   }
 
   return {
@@ -455,11 +482,12 @@ export function buildDecision(
   extraOption: boolean,
   forceSuperteam: boolean,
   forceEurope: boolean,
-  contractBonus = 0
+  contractBonus = 0,
+  prevSalary?: number
 ): Decision {
-  if (kind === 'draft' || !currentTeam) return buildDraftDecision(lastName, age, ovr, contractBonus)
-  if (kind === 'gleague') return buildGLeagueDecision(lastName, age, ovr, currentTeam, contractBonus)
-  return buildMarketDecision(lastName, currentTeam, age, ovr, extraOption, forceSuperteam, forceEurope, contractBonus)
+  if (kind === 'draft' || !currentTeam) return buildDraftDecision(lastName, age, ovr, contractBonus, prevSalary)
+  if (kind === 'gleague') return buildGLeagueDecision(lastName, age, ovr, currentTeam, contractBonus, prevSalary)
+  return buildMarketDecision(lastName, currentTeam, age, ovr, extraOption, forceSuperteam, forceEurope, contractBonus, prevSalary)
 }
 
 export function shouldOfferGLeague(ovr: number, currentTeam: Team | null): boolean {
@@ -519,7 +547,16 @@ export function calculatePeriod(
   isFirstPeriod: boolean,
   reducedChampionship: boolean
 ): CareerPeriod {
-  const ovr = calculateOvrGrowth(prevOvr, age, team, slowerDecay, pendingOvrModifier, mode)
+  // Decline/plateau checks in calculateOvrGrowth are keyed on age, so we
+  // must feed it the age at the END of the tramo — otherwise a 3-year
+  // Exprés tramo starting at 30 (ending at 33) never crosses the age-32
+  // decline threshold.
+  let ovr = calculateOvrGrowth(prevOvr, ageEnd, team, slowerDecay, pendingOvrModifier, mode)
+  if (isFirstPeriod) {
+    // Cap the rookie-year jump so a first tramo never leaps more than +10
+    // OVR, regardless of what the growth roll produced.
+    ovr = Math.min(ovr, prevOvr + 10)
+  }
   const gp = calculateGP(mode, contractType)
   const stats = calculatePositionStats(position, ovr)
   const { ppg, rpg, apg } = stats

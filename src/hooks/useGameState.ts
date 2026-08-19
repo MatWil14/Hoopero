@@ -185,7 +185,9 @@ export function useGameState() {
         period.ovr,
         false,
         false,
-        false
+        false,
+        0,
+        period.contractValue
       )
 
       return {
@@ -240,7 +242,8 @@ export function useGameState() {
         !!result.extraDraftOption,
         !!result.forceSuperteam,
         !!result.forceEurope,
-        contractBonus
+        contractBonus,
+        prev.currentContract
       )
 
       return {
