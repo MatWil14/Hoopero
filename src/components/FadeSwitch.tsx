@@ -33,5 +33,9 @@ export default function FadeSwitch({ contentKey, children }: FadeSwitchProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentKey])
 
-  return <div className={`transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}>{content}</div>
+  return (
+    <div className={`flex-1 min-h-0 flex flex-col transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}>
+      {content}
+    </div>
+  )
 }

@@ -12,12 +12,13 @@ export default function Decision({ decision, onChoose, narrative }: DecisionProp
   const otherOptions = decision.options.filter((o) => !o.isStay)
 
   return (
-    <div className="animate-in">
-      {narrative && <p className="text-gray-400 text-xs italic mb-4">{narrative}</p>}
-      <h2 className="text-accent text-sm font-bold tracking-[0.15em] uppercase mb-2">{decision.title}</h2>
-      <p className="text-gray-400 text-sm mb-5">{decision.subtitle}</p>
+    <div className="animate-in flex-1 min-h-0 flex flex-col justify-between">
+      <div className="shrink-0">
+        {narrative && <p className="text-gray-400 text-sm line-clamp-2 mb-2">{narrative}</p>}
+        <h2 className="text-accent text-xs font-bold tracking-widest uppercase">{decision.title}</h2>
+      </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="min-h-0 overflow-y-auto flex flex-col gap-2">
         {otherOptions.map((option, idx) => (
           <TeamOptionCard key={idx} option={option} onClick={() => onChoose(option)} />
         ))}
