@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Team } from '../types'
 
 interface TeamLogoProps {
@@ -16,19 +17,33 @@ function isLightColor(hex: string): boolean {
 }
 
 export default function TeamLogo({ team, size = 40 }: TeamLogoProps) {
-  const textColor = isLightColor(team.color) ? '#111111' : '#ffffff'
+  const [failed, setFailed] = useState(false)
+
+  if (!team.logoUrl || failed) {
+    const textColor = isLightColor(team.color) ? '#111111' : '#ffffff'
+    return (
+      <div
+        className="flex items-center justify-center rounded-full font-black shrink-0 ring-1 ring-white/10"
+        style={{
+          width: size,
+          height: size,
+          backgroundColor: team.color,
+          color: textColor,
+          fontSize: size * 0.32,
+        }}
+      >
+        {team.abbr}
+      </div>
+    )
+  }
+
   return (
-    <div
-      className="flex items-center justify-center rounded-full font-black shrink-0 ring-1 ring-white/10"
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: team.color,
-        color: textColor,
-        fontSize: size * 0.32,
-      }}
-    >
-      {team.abbr}
-    </div>
+    <img
+      src={team.logoUrl}
+      alt={team.name}
+      className="object-contain shrink-0"
+      style={{ width: size, height: size }}
+      onError={() => setFailed(true)}
+    />
   )
 }

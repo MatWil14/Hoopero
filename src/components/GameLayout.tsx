@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { GameState } from '../types'
 import OvrBadge from './OvrBadge'
 import Timeline from './Timeline'
+import FlagIcon from './FlagIcon'
 import { AGES_BY_MODE } from '../engine/gameEngine'
 
 interface GameLayoutProps {
@@ -31,8 +32,10 @@ export default function GameLayout({ state, children }: GameLayoutProps) {
               <div className="text-white font-bold text-lg truncate">
                 {state.player.lastName || 'Jugador'} #{state.player.number}
               </div>
-              <div className="text-gray-500 text-sm">
-                {state.player.position} · {state.player.flag} {state.player.nationality} · {state.currentAge} años
+              <div className="text-gray-500 text-sm flex items-center gap-1.5 flex-wrap">
+                <span>{state.player.position} ·</span>
+                <FlagIcon code={state.player.code} name={state.player.nationality} className="inline-block" />
+                <span>{state.player.nationality} · {state.currentAge} años</span>
               </div>
               {state.currentTeam && (
                 <div className="text-gray-400 text-sm mt-0.5">{state.currentTeam.name}</div>

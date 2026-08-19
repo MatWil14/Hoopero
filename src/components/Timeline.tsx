@@ -1,6 +1,6 @@
 import type { CareerPeriod } from '../types'
 import TeamLogo from './TeamLogo'
-import { TROPHY_ICONS } from '../data/trophies'
+import TrophyIcon from './TrophyIcon'
 
 interface TimelineProps {
   careerHistory: CareerPeriod[]
@@ -47,11 +47,7 @@ export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
             <div className="text-center text-gray-300">{period.apg.toFixed(1)}</div>
             <div className="text-sm">
               {period.trophies.length > 0
-                ? period.trophies.map((t, i) => (
-                    <span key={i} title={t} className="mr-0.5">
-                      {TROPHY_ICONS[t]}
-                    </span>
-                  ))
+                ? period.trophies.map((t, i) => <TrophyIcon key={i} trophy={t} size={16} className="mr-0.5" />)
                 : <span className="text-gray-700">—</span>}
             </div>
           </div>

@@ -33,6 +33,7 @@ export interface Team {
   color: string
   tier: Tier
   type: TeamType
+  logoUrl?: string
 }
 
 export interface Player {
@@ -41,6 +42,7 @@ export interface Player {
   position: Position
   nationality: string
   flag: string
+  code: string
   hand: Hand
   mode: Mode
 }
@@ -57,6 +59,7 @@ export interface CareerPeriod {
   rpg: number
   apg: number
   trophies: Trophy[]
+  narrative: string
   isNationalTeam: false
 }
 
@@ -64,6 +67,7 @@ export interface NationalTeamRecord {
   active: boolean
   country: string
   flag: string
+  code: string
   gp: number
   totalPts: number
   ppg: number

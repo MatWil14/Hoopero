@@ -1,7 +1,8 @@
-import type { GameState } from '../types'
+import type { GameState, TrophyName } from '../types'
 import TeamLogo from './TeamLogo'
 import OvrBadge from './OvrBadge'
-import { TROPHY_ICONS } from '../data/trophies'
+import TrophyIcon from './TrophyIcon'
+import FlagIcon from './FlagIcon'
 
 interface SummaryProps {
   state: GameState
@@ -64,8 +65,10 @@ export default function Summary({ state, onRestart }: SummaryProps) {
                 <div className="text-2xl font-black">
                   {state.player.lastName.toUpperCase()} #{state.player.number}
                 </div>
-                <div className="text-gray-500 text-sm">
-                  {state.player.position} · {state.player.flag} {state.player.nationality}
+                <div className="text-gray-500 text-sm flex items-center gap-1.5 flex-wrap">
+                  <span>{state.player.position} ·</span>
+                  <FlagIcon code={state.player.code} name={state.player.nationality} className="inline-block" />
+                  <span>{state.player.nationality}</span>
                 </div>
               </div>
             </div>
@@ -80,9 +83,10 @@ export default function Summary({ state, onRestart }: SummaryProps) {
               {state.individualAwards.map((award) => (
                 <span
                   key={award.name}
-                  className="bg-orange-950/40 border border-accentdim text-accent text-xs font-bold px-3 py-1.5 rounded-full"
+                  className="bg-orange-950/40 border border-accentdim text-accent text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1.5"
                 >
-                  {TROPHY_ICONS[award.name]} {award.name}
+                  <TrophyIcon trophy={award.name} size={16} />
+                  {award.name}
                   {award.count > 1 ? ` ×${award.count}` : ''}
                 </span>
               ))}
@@ -98,18 +102,17 @@ export default function Summary({ state, onRestart }: SummaryProps) {
 
           {state.nationalTeam.active && (
             <div className="mt-6 border-t border-gray-800 pt-4">
-              <div className="text-xs uppercase tracking-wide text-gray-500 mb-2">
-                Selección {state.nationalTeam.country} {state.nationalTeam.flag}
+              <div className="text-xs uppercase tracking-wide text-gray-500 mb-2 flex items-center gap-1.5">
+                <span>Selección {state.nationalTeam.country}</span>
+                <FlagIcon code={state.nationalTeam.code} name={state.nationalTeam.country} className="inline-block" />
               </div>
               <div className="flex flex-wrap items-center gap-4 text-sm text-gray-300">
                 <span>PJ: {state.nationalTeam.gp}</span>
                 <span>PPG: {state.nationalTeam.ppg.toFixed(1)}</span>
                 <span>APG: {state.nationalTeam.apg.toFixed(1)}</span>
-                <span className="text-lg">
+                <span className="flex items-center gap-1">
                   {state.nationalTeam.trophies.map((t, i) => (
-                    <span key={i} title={t}>
-                      {TROPHY_ICONS[t]}
-                    </span>
+                    <TrophyIcon key={i} trophy={t} size={20} />
                   ))}
                 </span>
               </div>
@@ -134,13 +137,9 @@ export default function Summary({ state, onRestart }: SummaryProps) {
                 <span>PJ {agg.gp}</span>
                 <span>PPG {agg.gp > 0 ? (agg.pts / agg.gp).toFixed(1) : '0.0'}</span>
               </div>
-              <div className="text-base">
+              <div className="flex flex-wrap items-center gap-1">
                 {agg.trophies.length > 0
-                  ? agg.trophies.map((t, i) => (
-                      <span key={i} title={t}>
-                        {TROPHY_ICONS[t as keyof typeof TROPHY_ICONS]}
-                      </span>
-                    ))
+                  ? agg.trophies.map((t, i) => <TrophyIcon key={i} trophy={t as TrophyName} size={18} />)
                   : <span className="text-gray-700 text-xs">Sin trofeos</span>}
               </div>
             </div>

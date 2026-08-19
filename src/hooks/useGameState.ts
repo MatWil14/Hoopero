@@ -40,6 +40,7 @@ function createInitialState(player: Player): GameState {
       active: false,
       country: player.nationality,
       flag: player.flag,
+      code: player.code,
       gp: 0,
       totalPts: 0,
       ppg: 0,

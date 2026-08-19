@@ -2,6 +2,7 @@ import type {
   Position,
   Mode,
   Team,
+  Tier,
   TeamOption,
   Decision,
   DecisionKind,
@@ -62,6 +63,10 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v))
 }
 
+function lerp(min: number, max: number, t: number): number {
+  return min + (max - min) * t
+}
+
 // ---------- ages by mode ----------
 
 export const AGES_BY_MODE: Record<Mode, number[]> = {
@@ -78,28 +83,82 @@ export const GAP_YEARS_BY_MODE: Record<Mode, number> = {
 
 // ---------- OVR growth ----------
 
+type OvrArc = 'peak' | 'decline' | 'rookie' | 'established'
+
+// Rolls a season "arc" for the player's OVR: peak plateau, age decline,
+// high-variance rookie development, or an established-career season.
+function rollOvrDelta(currentOvr: number, age: number): { delta: number; arc: OvrArc } {
+  const roll = Math.random()
+  let delta: number
+  let arc: OvrArc
+
+  if (currentOvr >= 97) {
+    arc = 'peak'
+    delta = roll < 0.4 ? -1 : roll < 0.8 ? 0 : 1
+  } else if (age >= 32) {
+    arc = 'decline'
+    delta = -(1 + Math.floor(Math.random() * 4))
+  } else if (currentOvr < 70) {
+    arc = 'rookie'
+    if (roll < 0.1) delta = 3 + Math.floor(Math.random() * 3)
+    else if (roll < 0.45) delta = 7 + Math.floor(Math.random() * 5)
+    else if (roll < 0.8) delta = 12 + Math.floor(Math.random() * 6)
+    else delta = 18 + Math.floor(Math.random() * 6)
+  } else {
+    // Established career (age < 32, OVR 70-96): most seasons are small
+    // moves, not another rookie-style leap — real primes plateau, some
+    // seasons even dip. Big breakout jumps stay rare.
+    arc = 'established'
+    if (roll < 0.2) delta = -2 + Math.floor(Math.random() * 3) // -2..0, off year
+    else if (roll < 0.55) delta = 1 + Math.floor(Math.random() * 4) // 1..4, normal
+    else if (roll < 0.85) delta = 4 + Math.floor(Math.random() * 5) // 4..8, buena temporada
+    else delta = 8 + Math.floor(Math.random() * 6) // 8..13, breakout
+
+    // Taper positive growth as OVR approaches the ceiling, so most careers
+    // plateau in the 80s/low-90s instead of everyone grinding to 99.
+    if (delta > 0) {
+      const taper = clamp((97 - currentOvr) / 30, 0.15, 1)
+      delta = Math.round(delta * taper)
+    }
+  }
+
+  return { delta, arc }
+}
+
+export function rollOvrGrowth(currentOvr: number, age: number): number {
+  const { delta } = rollOvrDelta(currentOvr, age)
+  return clamp(Math.round(currentOvr + delta), 55, 99)
+}
+
 export function calculateOvrGrowth(
   prevOvr: number,
   age: number,
   team: Team,
   slowerDecay: boolean,
-  pendingModifier: number
+  pendingModifier: number,
+  mode: Mode
 ): number {
-  let delta = 0
-  if (age < 27) {
-    if (team.type === 'nba') delta = randInt(12, 18)
-    else if (team.type === 'gleague') delta = randInt(6, 10)
-    else delta = randInt(8, 14)
-  } else if (age < 30) {
-    delta = randInt(-2, 2)
-  } else if (age < 33) {
-    delta = slowerDecay ? -randInt(1, 3) : -randInt(3, 6)
-  } else {
-    delta = slowerDecay ? -randInt(2, 4) : -randInt(5, 10)
+  const { delta: rawDelta, arc } = rollOvrDelta(prevOvr, age)
+  let delta = rawDelta
+
+  // rollOvrDelta's established/decline/peak arcs model one "normal"
+  // (2-year) tramo. Modes with shorter tramos (e.g. intenso's 1-year gaps)
+  // get more decision points per career, so each roll must move the needle
+  // less — otherwise more tramos means faster, not just more granular,
+  // career progression. The rookie breakout jump is left unscaled: it's
+  // calibrated to feel right as a first-season leap regardless of mode.
+  if (arc !== 'rookie') {
+    const yearScale = GAP_YEARS_BY_MODE[mode] / GAP_YEARS_BY_MODE.normal
+    delta = Math.round(delta * yearScale)
   }
 
-  const next = prevOvr + delta + pendingModifier
-  return clamp(Math.round(next), 55, 99)
+  // G League / Europe develop and decline at a slower pace than the NBA
+  if (team.type === 'gleague') delta = Math.round(delta * 0.6)
+  else if (team.type === 'europe') delta = Math.round(delta * 0.85)
+
+  if (slowerDecay && delta < 0) delta = Math.ceil(delta / 2)
+
+  return clamp(Math.round(prevOvr + delta + pendingModifier), 55, 99)
 }
 
 // ---------- GP calc ----------
@@ -132,22 +191,16 @@ export function calculateGP(mode: Mode, contractType: string): number {
 
 // ---------- scoring stats ----------
 
-function percentileForOvr(ovr: number): number {
-  if (ovr <= 70) return 0.25
-  if (ovr <= 80) return 0.5
-  if (ovr <= 90) return 0.75
-  return 0.92
-}
-
+// 0 at OVR 55, 1 at OVR 99, curved quadratically so growth is slow early
+// and accelerates toward the top of the scale (rookies stay well below
+// star-level averages; superstars separate from the pack).
 export function calculatePositionStats(position: Position, ovr: number) {
   const base = BASE_STATS[position]
-  const t = percentileForOvr(ovr)
-  const jitter = () => randFloat(-0.06, 0.06, 3)
+  const t = clamp((ovr - 55) / 44, 0, 1)
+  const curve = t * t
+  const noise = () => 0.85 + Math.random() * 0.3
 
-  const val = (range: [number, number]) => {
-    const raw = range[0] + (range[1] - range[0]) * (t + jitter())
-    return Math.round(clamp(raw, range[0] * 0.7, range[1] * 1.05) * 10) / 10
-  }
+  const val = (range: [number, number]) => Math.round(lerp(range[0], range[1], curve) * noise() * 10) / 10
 
   return {
     ppg: val(base.ppg),
@@ -182,15 +235,32 @@ export function calculateContract(age: number, ovr: number, teamType: Team['type
 
 // ---------- trophies ----------
 
+// Championships are rare: even a superstar needs a strong roster around
+// them, so a rebuild-tier team drags the odds down hard.
+export function calcChampionshipProb(ovr: number, teamTier: Tier): number {
+  let base = 0
+  if (ovr < 72) base = 0.01
+  else if (ovr < 78) base = 0.04
+  else if (ovr < 83) base = 0.09
+  else if (ovr < 88) base = 0.17
+  else if (ovr < 93) base = 0.28
+  else if (ovr < 97) base = 0.4
+  else base = 0.52
+
+  const tierMult: Record<Tier, number> = { elite: 1.6, mid: 1.0, rebuild: 0.35 }
+  return Math.min(0.65, base * tierMult[teamTier])
+}
+
 export function checkTrophies(
   ovr: number,
   position: Position,
   isFirstPeriod: boolean,
-  reducedChampionship: boolean
+  reducedChampionship: boolean,
+  teamTier: Tier
 ): Trophy[] {
   const trophies: Trophy[] = []
 
-  const champChance = (ovr >= 90 ? 0.35 : ovr >= 85 ? 0.18 : 0.08) * (reducedChampionship ? 0.5 : 1)
+  const champChance = calcChampionshipProb(ovr, teamTier) * (reducedChampionship ? 0.5 : 1)
   const wonChampionship = Math.random() < champChance
   if (wonChampionship) trophies.push('NBA Championship')
 
@@ -408,6 +478,26 @@ export function rollEvent(state: GameState): GameEvent | null {
   return pick(eligible)
 }
 
+// ---------- season narrative ----------
+
+export function getSeasonNarrative(
+  ovr: number,
+  stats: { ppg: number; rpg: number; apg: number },
+  wonChampionship: boolean,
+  teamTier: Tier
+): string {
+  if (wonChampionship) return `Temporada histórica. Campeonato conseguido, ${stats.ppg} PPG en playoffs.`
+  if (ovr < 68) return `Temporada de adaptación. El ritmo NBA es otro nivel — ${stats.ppg} PPG, aprendiendo.`
+  if (ovr < 75) return `En desarrollo. Cada partido te hace mejor. ${stats.ppg} puntos por noche.`
+  if (ovr < 82) return `Consolidándote como titular. ${stats.ppg} PPG, el equipo cuenta con vos.`
+  if (ovr < 88) {
+    if (teamTier === 'rebuild') return `Temporada All-Star en un equipo en reconstrucción. ${stats.ppg} puntos, pero sin apoyo alrededor.`
+    return `Temporada All-Star. Número entre los mejores de la liga, ${stats.ppg} puntos.`
+  }
+  if (ovr < 93) return `Nivel de élite. Candidato al MVP, ${stats.ppg} puntos, dominando la liga.`
+  return `Leyenda en curso. ${stats.ppg} puntos por noche, uno de los mejores de todos los tiempos.`
+}
+
 // ---------- period calc ----------
 
 export interface PeriodCalcResult {
@@ -429,10 +519,13 @@ export function calculatePeriod(
   isFirstPeriod: boolean,
   reducedChampionship: boolean
 ): CareerPeriod {
-  const ovr = calculateOvrGrowth(prevOvr, age, team, slowerDecay, pendingOvrModifier)
+  const ovr = calculateOvrGrowth(prevOvr, age, team, slowerDecay, pendingOvrModifier, mode)
   const gp = calculateGP(mode, contractType)
-  const { ppg, rpg, apg } = calculatePositionStats(position, ovr)
-  const trophies = checkTrophies(ovr, position, isFirstPeriod, reducedChampionship)
+  const stats = calculatePositionStats(position, ovr)
+  const { ppg, rpg, apg } = stats
+  const trophies = checkTrophies(ovr, position, isFirstPeriod, reducedChampionship, team.tier)
+  const wonChampionship = trophies.includes('NBA Championship')
+  const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier)
 
   return {
     age,
@@ -446,6 +539,7 @@ export function calculatePeriod(
     rpg,
     apg,
     trophies,
+    narrative,
     isNationalTeam: false,
   }
 }

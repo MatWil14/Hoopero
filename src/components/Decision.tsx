@@ -4,14 +4,16 @@ import TeamOptionCard from './TeamOptionCard'
 interface DecisionProps {
   decision: DecisionType
   onChoose: (option: TeamOption) => void
+  narrative?: string
 }
 
-export default function Decision({ decision, onChoose }: DecisionProps) {
+export default function Decision({ decision, onChoose, narrative }: DecisionProps) {
   const stayOption = decision.options.find((o) => o.isStay)
   const otherOptions = decision.options.filter((o) => !o.isStay)
 
   return (
     <div className="animate-in">
+      {narrative && <p className="text-gray-400 text-xs italic mb-4">{narrative}</p>}
       <h2 className="text-accent text-sm font-bold tracking-[0.15em] uppercase mb-2">{decision.title}</h2>
       <p className="text-gray-400 text-sm mb-5">{decision.subtitle}</p>
 

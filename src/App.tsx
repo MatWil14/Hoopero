@@ -42,7 +42,11 @@ export default function App() {
   return (
     <GameLayout state={state}>
       {state.phase === 'decision' && state.currentDecision && (
-        <Decision decision={state.currentDecision} onChoose={chooseOption} />
+        <Decision
+          decision={state.currentDecision}
+          onChoose={chooseOption}
+          narrative={state.careerHistory[state.careerHistory.length - 1]?.narrative}
+        />
       )}
       {state.phase === 'event' && state.currentEvent && (
         <EventScreen event={state.currentEvent} onChoose={resolveEvent} />
