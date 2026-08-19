@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { CareerPeriod } from '../types'
 import TeamLogo from './TeamLogo'
 import TrophyIcon from './TrophyIcon'
@@ -11,6 +12,66 @@ function rowTint(period: CareerPeriod): string {
   if (period.team.conf === 'East') return 'bg-[#0d1117]'
   if (period.team.conf === 'West') return 'bg-[#110d0d]'
   return 'bg-[#0f0f0f]'
+}
+
+// Counts up from 0 to `target` over `duration` ms, starting after `delay` ms.
+// Runs once per mount — used so a period's stats count up the moment its row
+// first appears, without replaying on every re-render.
+function useCountUp(target: number, duration = 800, delay = 0): number {
+  const [value, setValue] = useState(0)
+
+  useEffect(() => {
+    let raf = 0
+    const timeout = window.setTimeout(() => {
+      const start = performance.now()
+      function tick(now: number) {
+        const t = Math.min(1, (now - start) / duration)
+        const eased = 1 - Math.pow(1 - t, 3)
+        setValue(target * eased)
+        if (t < 1) raf = requestAnimationFrame(tick)
+        else setValue(target)
+      }
+      raf = requestAnimationFrame(tick)
+    }, delay)
+
+    return () => {
+      window.clearTimeout(timeout)
+      if (raf) cancelAnimationFrame(raf)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return value
+}
+
+function TimelineRow({ period }: { period: CareerPeriod }) {
+  const ppg = useCountUp(period.ppg, 800, 0)
+  const rpg = useCountUp(period.rpg, 800, 150)
+  const apg = useCountUp(period.apg, 800, 300)
+
+  return (
+    <div
+      className={`grid grid-cols-[70px_1fr_70px_60px_60px_60px_60px_110px] gap-2 px-4 py-3 items-center border-b border-gray-900 animate-in ${rowTint(
+        period
+      )}`}
+    >
+      <div className="text-gray-300 font-semibold">{period.age}</div>
+      <div className="flex items-center gap-2 min-w-0">
+        <TeamLogo team={period.team} size={28} />
+        <span className="truncate text-white text-sm">{period.team.name}</span>
+      </div>
+      <div className="text-center text-orange-400 font-bold">{period.ovr}</div>
+      <div className="text-center text-gray-300">{period.gp}</div>
+      <div className="text-center text-gray-300">{ppg.toFixed(1)}</div>
+      <div className="text-center text-gray-300">{rpg.toFixed(1)}</div>
+      <div className="text-center text-gray-300">{apg.toFixed(1)}</div>
+      <div className="text-sm">
+        {period.trophies.length > 0
+          ? period.trophies.map((t, i) => <TrophyIcon key={i} trophy={t} size={16} className="mr-0.5" />)
+          : <span className="text-gray-700">—</span>}
+      </div>
+    </div>
+  )
 }
 
 export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
@@ -29,28 +90,7 @@ export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
         </div>
 
         {careerHistory.map((period, idx) => (
-          <div
-            key={idx}
-            className={`grid grid-cols-[70px_1fr_70px_60px_60px_60px_60px_110px] gap-2 px-4 py-3 items-center border-b border-gray-900 animate-in ${rowTint(
-              period
-            )}`}
-          >
-            <div className="text-gray-300 font-semibold">{period.age}</div>
-            <div className="flex items-center gap-2 min-w-0">
-              <TeamLogo team={period.team} size={28} />
-              <span className="truncate text-white text-sm">{period.team.name}</span>
-            </div>
-            <div className="text-center text-orange-400 font-bold">{period.ovr}</div>
-            <div className="text-center text-gray-300">{period.gp}</div>
-            <div className="text-center text-gray-300">{period.ppg.toFixed(1)}</div>
-            <div className="text-center text-gray-300">{period.rpg.toFixed(1)}</div>
-            <div className="text-center text-gray-300">{period.apg.toFixed(1)}</div>
-            <div className="text-sm">
-              {period.trophies.length > 0
-                ? period.trophies.map((t, i) => <TrophyIcon key={i} trophy={t} size={16} className="mr-0.5" />)
-                : <span className="text-gray-700">—</span>}
-            </div>
-          </div>
+          <TimelineRow key={idx} period={period} />
         ))}
 
         {nextAge !== null && (

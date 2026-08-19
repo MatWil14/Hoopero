@@ -21,7 +21,7 @@ const INITIAL_OVR = 61
 function createInitialState(player: Player): GameState {
   const ages = AGES_BY_MODE[player.mode]
   const firstAge = ages[0]
-  const decision = buildDecision('draft', player.lastName, null, firstAge, INITIAL_OVR, false, false, false)
+  const decision = buildDecision('draft', player.lastName, null, firstAge, INITIAL_OVR, false)
 
   return {
     player,
@@ -52,9 +52,7 @@ function createInitialState(player: Player): GameState {
     currentDecision: decision,
     currentEvent: null,
     ageIndex: 0,
-    pendingOvrModifier: 0,
-    pendingReducedChampionship: false,
-    slowerDecayActive: false,
+    activeEventEffect: null,
     isRetired: false,
   }
 }
@@ -115,10 +113,8 @@ export function useGameState() {
         prev.currentOvr,
         prev.player.mode,
         prev.player.position,
-        prev.slowerDecayActive,
-        prev.pendingOvrModifier,
         isFirstPeriod,
-        prev.pendingReducedChampionship
+        prev.activeEventEffect
       )
 
       const pts = Math.round(period.gp * period.ppg)
@@ -147,8 +143,7 @@ export function useGameState() {
         careerHistory,
         nationalTeam,
         currentAge: age,
-        pendingOvrModifier: 0,
-        pendingReducedChampionship: false,
+        activeEventEffect: null,
       }
 
       if (isLastAge) {
@@ -184,8 +179,6 @@ export function useGameState() {
         ages[newAgeIndex],
         period.ovr,
         false,
-        false,
-        false,
         0,
         period.contractValue
       )
@@ -204,34 +197,12 @@ export function useGameState() {
     setState((prev) => {
       if (!prev || !prev.currentEvent) return prev
 
-      const result = chosenOption.apply({ ovr: prev.currentOvr, age: prev.currentAge })
+      const effect = chosenOption.apply()
 
-      let careerHistory = prev.careerHistory
-      let totalGP = prev.totalGP
-      let totalPTS = prev.totalPTS
-      let totalREB = prev.totalREB
-      let totalAST = prev.totalAST
-
-      if (result.currentPeriodGpModifier && careerHistory.length > 0) {
-        const last = careerHistory[careerHistory.length - 1]
-        const newGp = Math.max(0, Math.round(last.gp * (1 + result.currentPeriodGpModifier)))
-        const gpDiff = newGp - last.gp
-        totalGP += gpDiff
-        totalPTS += Math.round(gpDiff * last.ppg)
-        totalREB += Math.round(gpDiff * last.rpg)
-        totalAST += Math.round(gpDiff * last.apg)
-        careerHistory = [
-          ...careerHistory.slice(0, -1),
-          { ...last, gp: newGp },
-        ]
-      }
-
-      const slowerDecayActive = prev.slowerDecayActive || !!result.slowerDecay
-      const nationalTeam = result.activateNationalTeam
+      const nationalTeam = effect.activateNationalTeam
         ? { ...prev.nationalTeam, active: true }
         : prev.nationalTeam
 
-      const contractBonus = result.contractBonus ?? 0
       const ages = AGES_BY_MODE[prev.player.mode]
       const decision = buildDecision(
         nextDecisionKind(prev.currentOvr, prev.currentTeam),
@@ -239,23 +210,14 @@ export function useGameState() {
         prev.currentTeam,
         ages[prev.ageIndex],
         prev.currentOvr,
-        !!result.extraDraftOption,
-        !!result.forceSuperteam,
-        !!result.forceEurope,
-        contractBonus,
+        !!effect.forcedTeamChange,
+        effect.contractBonus ?? 0,
         prev.currentContract
       )
 
       return {
         ...prev,
-        careerHistory,
-        totalGP,
-        totalPTS,
-        totalREB,
-        totalAST,
-        pendingOvrModifier: prev.pendingOvrModifier + (result.nextOvrModifier ?? 0),
-        pendingReducedChampionship: prev.pendingReducedChampionship || !!result.reducedChampionshipChance,
-        slowerDecayActive,
+        activeEventEffect: effect,
         nationalTeam,
         phase: 'decision',
         currentDecision: decision,

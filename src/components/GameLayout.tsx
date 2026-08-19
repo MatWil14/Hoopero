@@ -3,6 +3,7 @@ import type { GameState } from '../types'
 import OvrBadge from './OvrBadge'
 import Timeline from './Timeline'
 import FlagIcon from './FlagIcon'
+import FadeSwitch from './FadeSwitch'
 import { AGES_BY_MODE } from '../engine/gameEngine'
 
 interface GameLayoutProps {
@@ -52,7 +53,9 @@ export default function GameLayout({ state, children }: GameLayoutProps) {
             <StatBox label="APG carrera" value={careerApg.toFixed(1)} />
           </div>
 
-          {children}
+          <FadeSwitch contentKey={`${state.phase}:${state.ageIndex}:${state.currentEvent?.id ?? ''}:${state.currentDecision?.title ?? ''}`}>
+            {children}
+          </FadeSwitch>
         </div>
 
         <div className="flex-1 min-w-0 hidden md:block overflow-x-auto">

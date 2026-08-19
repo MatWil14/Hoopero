@@ -97,11 +97,23 @@ export interface Decision {
   options: TeamOption[]
 }
 
+// Effects an event option can apply. Probability is resolved inside the
+// option's apply() at click-time (Math.random()), so by the time an effect
+// object exists here it's already a concrete outcome, not a distribution.
+export interface EventEffect {
+  ovrChange?: number
+  pjMultiplier?: number
+  champProbMultiplier?: number
+  contractBonus?: number
+  forcedTeamChange?: boolean
+  activateNationalTeam?: boolean
+}
+
 export interface EventOption {
   label: string
   consequenceText: string
   consequenceTone: 'positive' | 'negative' | 'neutral'
-  apply: (ctx: EventApplyContext) => EventApplyResult
+  apply: () => EventEffect
 }
 
 export interface GameEvent {
@@ -110,23 +122,6 @@ export interface GameEvent {
   description: string
   options: [EventOption, EventOption]
   isEligible?: (state: GameState) => boolean
-}
-
-export interface EventApplyContext {
-  ovr: number
-  age: number
-}
-
-export interface EventApplyResult {
-  nextOvrModifier?: number
-  currentPeriodGpModifier?: number
-  extraDraftOption?: boolean
-  forceSuperteam?: boolean
-  reducedChampionshipChance?: boolean
-  contractBonus?: number
-  forceEurope?: boolean
-  slowerDecay?: boolean
-  activateNationalTeam?: boolean
 }
 
 export interface GameState {
@@ -148,8 +143,6 @@ export interface GameState {
   currentDecision: Decision | null
   currentEvent: GameEvent | null
   ageIndex: number
-  pendingOvrModifier: number
-  pendingReducedChampionship: boolean
-  slowerDecayActive: boolean
+  activeEventEffect: EventEffect | null
   isRetired: boolean
 }

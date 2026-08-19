@@ -2,143 +2,288 @@ import type { GameEvent } from '../types'
 
 export const GAME_EVENTS: GameEvent[] = [
   {
-    id: 'coach-conflict',
-    title: 'Conflicto con el entrenador',
-    description: 'Tenés diferencias con el coaching staff sobre tu rol en el equipo.',
+    id: 'offseason-regimen',
+    title: 'Régimen de offseason',
+    description: 'Tu agente te inscribe en un programa de entrenamiento élite durante el verano.',
     options: [
       {
-        label: 'Hablar con el head coach',
-        consequenceText: '50% +2 OVR próximo período / 50% menos minutos',
-        consequenceTone: 'neutral',
-        apply: () => {
-          if (Math.random() < 0.5) {
-            return { nextOvrModifier: 2 }
-          }
-          return { currentPeriodGpModifier: -0.15 }
-        },
-      },
-      {
-        label: 'Pedir el corte',
-        consequenceText: 'Próxima decisión con una opción extra de equipo',
-        consequenceTone: 'neutral',
-        apply: () => ({ extraDraftOption: true }),
-      },
-    ],
-  },
-  {
-    id: 'injury',
-    title: 'Lesión',
-    description: 'Una lesión te saca de las canchas por un tiempo.',
-    options: [
-      {
-        label: 'Tomarte el tiempo necesario',
-        consequenceText: '-30% PJ en el período actual, sin penalización de OVR',
-        consequenceTone: 'negative',
-        apply: () => ({ currentPeriodGpModifier: -0.3 }),
-      },
-      {
-        label: 'Apresurarte en volver',
-        consequenceText: '+10% PJ ahora, pero -3 OVR próximo período',
-        consequenceTone: 'negative',
-        apply: () => ({ currentPeriodGpModifier: 0.1, nextOvrModifier: -3 }),
-      },
-    ],
-  },
-  {
-    id: 'superteam',
-    title: 'Propuesta de superequipo',
-    description: 'Una estrella NBA te contacta para armar un equipo juntos.',
-    options: [
-      {
-        label: 'Unirte al superequipo',
-        consequenceText: 'Próxima decisión: equipo elite forzado, más chance de anillo',
+        label: 'Entrenar al límite',
+        consequenceText: '60% +3 OVR este período / 40% -1 OVR',
         consequenceTone: 'positive',
-        apply: () => ({ forceSuperteam: true }),
+        apply: () => (Math.random() < 0.6 ? { ovrChange: 3 } : { ovrChange: -1 }),
       },
       {
-        label: 'Quedarte y ser la estrella',
-        consequenceText: '+3 OVR próximo período, pero menos chance de anillo',
-        consequenceTone: 'neutral',
-        apply: () => ({ nextOvrModifier: 3, reducedChampionshipChance: true }),
-      },
-    ],
-  },
-  {
-    id: 'social-scandal',
-    title: 'Escándalo en redes sociales',
-    description: 'Un posteo tuyo de hace años resurge y genera polémica.',
-    options: [
-      {
-        label: 'Disculparte públicamente',
-        consequenceText: '-1 OVR temporal, imagen recuperada después',
-        consequenceTone: 'negative',
-        apply: () => ({ nextOvrModifier: -1 }),
-      },
-      {
-        label: 'No dar explicaciones',
-        consequenceText: '50% sin efecto / 50% -2 OVR y menos minutos',
-        consequenceTone: 'negative',
-        apply: () => {
-          if (Math.random() < 0.5) return {}
-          return { nextOvrModifier: -2, currentPeriodGpModifier: -0.1 }
-        },
-      },
-    ],
-  },
-  {
-    id: 'overseas-offer',
-    title: 'Propuesta millonaria del exterior',
-    description: 'Un club de Europa ofrece pagarte el doble de lo que ganás en la NBA.',
-    options: [
-      {
-        label: 'Aceptar e irte a Europa',
-        consequenceText: 'Próxima decisión en Europa, el OVR crecerá menos',
-        consequenceTone: 'neutral',
-        apply: () => ({ forceEurope: true }),
-      },
-      {
-        label: 'Rechazar y renovar',
-        consequenceText: '+$5M al contrato del siguiente período',
-        consequenceTone: 'positive',
-        apply: () => ({ contractBonus: 5 }),
-      },
-    ],
-  },
-  {
-    id: 'long-term-injury-risk',
-    title: 'Problemas físicos de largo plazo',
-    description: 'Los médicos te recomiendan cambiar tu estilo de juego para prolongar tu carrera.',
-    options: [
-      {
-        label: 'Adaptarte (juego más inteligente)',
-        consequenceText: '-4 OVR, pero decadencia más lenta después de los 30',
-        consequenceTone: 'neutral',
-        apply: () => ({ nextOvrModifier: -4, slowerDecay: true }),
-      },
-      {
-        label: 'Seguir igual',
-        consequenceText: 'Sin efecto inmediato, decadencia normal',
+        label: 'Descanso activo',
+        consequenceText: 'Sin efecto',
         consequenceTone: 'neutral',
         apply: () => ({}),
       },
     ],
   },
   {
-    id: 'endorsement',
-    title: 'Oferta de publicidad masiva',
-    description: 'Una marca global quiere que seas su imagen en comerciales de pretemporada.',
+    id: 'double-sessions',
+    title: 'Sesiones dobles',
+    description: 'El cuerpo técnico propone prácticas dobles para preparar los playoffs.',
     options: [
       {
-        label: 'Aceptar',
-        consequenceText: '+$8M al contrato, 70% sin efecto / 30% -1 OVR',
+        label: 'Aceptarlas',
+        consequenceText: '65% +20% chance de anillo / 35% lesión (-50% PJ)',
+        consequenceTone: 'neutral',
+        apply: () => (Math.random() < 0.65 ? { champProbMultiplier: 1.2 } : { pjMultiplier: 0.5 }),
+      },
+      {
+        label: 'Bajar la carga',
+        consequenceText: '-25% PJ este período',
+        consequenceTone: 'negative',
+        apply: () => ({ pjMultiplier: 0.75 }),
+      },
+    ],
+  },
+  {
+    id: 'personal-shooting-coach',
+    title: 'Trabajo con entrenador personal',
+    description: 'Un especialista en tiro de élite se ofrece a trabajar contigo esta offseason.',
+    options: [
+      {
+        label: 'Contratarlo',
+        consequenceText: '+2 OVR',
+        consequenceTone: 'positive',
+        apply: () => ({ ovrChange: 2 }),
+      },
+      {
+        label: 'Trabajo solo',
+        consequenceText: 'Sin efecto',
+        consequenceTone: 'neutral',
+        apply: () => ({}),
+      },
+    ],
+  },
+  {
+    id: 'preseason-injury',
+    title: 'Lesión en preseason',
+    description: 'Sufrís una lesión menor antes de que arranque la temporada.',
+    options: [
+      {
+        label: 'Forzar y jugar',
+        consequenceText: '50% sin efecto / 50% -2 OVR y -40% PJ',
+        consequenceTone: 'negative',
+        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -2, pjMultiplier: 0.6 }),
+      },
+      {
+        label: 'Recuperarte bien',
+        consequenceText: '-30% PJ, sin riesgo de OVR',
+        consequenceTone: 'negative',
+        apply: () => ({ pjMultiplier: 0.7 }),
+      },
+    ],
+  },
+  {
+    id: 'internal-crisis',
+    title: 'Crisis interna',
+    description: 'El equipo atraviesa una mala racha y la dirigencia empieza a hablar de cambios.',
+    options: [
+      {
+        label: 'Pelearla adentro',
+        consequenceText: '-35% chance de campeonato este período',
+        consequenceTone: 'negative',
+        apply: () => ({ champProbMultiplier: 0.65 }),
+      },
+      {
+        label: 'Pedir el traspaso',
+        consequenceText: 'Próxima decisión: sin opción de quedarte',
+        consequenceTone: 'neutral',
+        apply: () => ({ forcedTeamChange: true }),
+      },
+    ],
+  },
+  {
+    id: 'position-competition',
+    title: 'Competencia en el puesto',
+    description: 'El GM firma a otro jugador de tu posición. La titularidad no está garantizada.',
+    options: [
+      {
+        label: 'Competir en práctica',
+        consequenceText: '50% sin efecto / 50% -35% PJ',
+        consequenceTone: 'neutral',
+        apply: () => (Math.random() < 0.5 ? { pjMultiplier: 1.0 } : { pjMultiplier: 0.65 }),
+      },
+      {
+        label: 'Pedir salida',
+        consequenceText: 'Próxima decisión: sin opción de quedarte',
+        consequenceTone: 'neutral',
+        apply: () => ({ forcedTeamChange: true }),
+      },
+    ],
+  },
+  {
+    id: 'star-conflict',
+    title: 'Conflicto con estrella',
+    description: 'Tenés fricciones públicas con el mejor jugador del equipo.',
+    options: [
+      {
+        label: 'Hablarlo internamente',
+        consequenceText: '60% sin efecto / 40% -20% PJ',
+        consequenceTone: 'neutral',
+        apply: () => (Math.random() < 0.6 ? {} : { pjMultiplier: 0.8 }),
+      },
+      {
+        label: 'Ignorarlo',
+        consequenceText: '-20% chance de campeonato este período',
+        consequenceTone: 'negative',
+        apply: () => ({ champProbMultiplier: 0.8 }),
+      },
+    ],
+  },
+  {
+    id: 'role-change',
+    title: 'Cambio de rol',
+    description: 'El nuevo head coach quiere que cambies tu juego para encajar en su sistema.',
+    options: [
+      {
+        label: 'Adaptarme',
+        consequenceText: '-1 OVR mientras te acomodás, sin pérdida de minutos',
+        consequenceTone: 'negative',
+        apply: () => ({ ovrChange: -1, pjMultiplier: 1.0 }),
+      },
+      {
+        label: 'Mantener mi estilo',
+        consequenceText: '-25% PJ',
+        consequenceTone: 'negative',
+        apply: () => ({ pjMultiplier: 0.75 }),
+      },
+    ],
+  },
+  {
+    id: 'overseas-offer',
+    title: 'Oferta del extranjero',
+    description: 'Un club europeo de élite te ofrece un contrato millonario.',
+    options: [
+      {
+        label: 'Irme a Europa',
+        consequenceText: '+$8M al contrato, -2 OVR',
+        consequenceTone: 'neutral',
+        apply: () => ({ contractBonus: 8, ovrChange: -2 }),
+      },
+      {
+        label: 'Quedarme en NBA',
+        consequenceText: 'Sin efecto',
+        consequenceTone: 'neutral',
+        apply: () => ({}),
+      },
+    ],
+  },
+  {
+    id: 'early-extension',
+    title: 'Extensión anticipada',
+    description: 'El equipo te ofrece renovar antes de que termine el contrato.',
+    options: [
+      {
+        label: 'Firmar ya',
+        consequenceText: '+$5M al contrato, +10% chance de campeonato',
+        consequenceTone: 'positive',
+        apply: () => ({ contractBonus: 5, champProbMultiplier: 1.1 }),
+      },
+      {
+        label: 'Esperar al mercado',
+        consequenceText: '60% +$10M / 40% -$3M',
+        consequenceTone: 'neutral',
+        apply: () => (Math.random() < 0.6 ? { contractBonus: 10 } : { contractBonus: -3 }),
+      },
+    ],
+  },
+  {
+    id: 'rookie-mentor',
+    title: 'Mentor de rookies',
+    description: 'La franquicia te pide que seas el referente del vestuario para los jóvenes.',
+    options: [
+      {
+        label: 'Aceptar el rol',
+        consequenceText: '-1 OVR en tus stats, +15% chance de campeonato',
+        consequenceTone: 'neutral',
+        apply: () => ({ ovrChange: -1, champProbMultiplier: 1.15 }),
+      },
+      {
+        label: 'Concentrarme en mí',
+        consequenceText: 'Sin efecto',
+        consequenceTone: 'neutral',
+        apply: () => ({}),
+      },
+    ],
+  },
+  {
+    id: 'social-media-scandal',
+    title: 'Escándalo en redes',
+    description: 'Un tweet tuyo de hace años resurge y genera polémica nacional.',
+    options: [
+      {
+        label: 'Disculparte públicamente',
+        consequenceText: '-1 OVR',
+        consequenceTone: 'negative',
+        apply: () => ({ ovrChange: -1 }),
+      },
+      {
+        label: 'No dar explicaciones',
+        consequenceText: '50% sin efecto / 50% -2 OVR y -15% PJ',
+        consequenceTone: 'negative',
+        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -2, pjMultiplier: 0.85 }),
+      },
+    ],
+  },
+  {
+    id: 'front-office-clash',
+    title: 'Declaración polémica',
+    description: 'Criticás al front office en una entrevista. La relación con el GM se tensó.',
+    options: [
+      {
+        label: 'Retractarte',
+        consequenceText: '-10% PJ',
+        consequenceTone: 'negative',
+        apply: () => ({ pjMultiplier: 0.9 }),
+      },
+      {
+        label: 'Sostenerla',
+        consequenceText: '40% sin opción de quedarte / 60% -25% chance de campeonato',
+        consequenceTone: 'negative',
+        apply: () => (Math.random() < 0.4 ? { forcedTeamChange: true } : { champProbMultiplier: 0.75 }),
+      },
+    ],
+  },
+  {
+    id: 'netflix-documentary',
+    title: 'Documental de Netflix',
+    description: 'Netflix quiere grabar una serie sobre vos durante la temporada.',
+    options: [
+      {
+        label: 'Aceptar las cámaras',
+        consequenceText: '+$4M al contrato, 30% -15% PJ por la distracción',
         consequenceTone: 'positive',
         apply: () => {
-          const extra = Math.random() < 0.3 ? { nextOvrModifier: -1 } : {}
-          return { contractBonus: 8, ...extra }
+          const extra = Math.random() < 0.3 ? { pjMultiplier: 0.85 } : {}
+          return { contractBonus: 4, ...extra }
         },
       },
       {
         label: 'Rechazar',
+        consequenceText: 'Sin efecto',
+        consequenceTone: 'neutral',
+        apply: () => ({}),
+      },
+    ],
+  },
+  {
+    id: 'allstar-snub',
+    title: 'All-Star snub',
+    description: 'No te seleccionan al All-Star Game a pesar de tener las mejores stats de tu conferencia.',
+    isEligible: (state) => state.currentOvr >= 82,
+    options: [
+      {
+        label: 'Usarlo como motivación',
+        consequenceText: '70% +2 OVR / 30% sin efecto',
+        consequenceTone: 'positive',
+        apply: () => (Math.random() < 0.7 ? { ovrChange: 2 } : {}),
+      },
+      {
+        label: 'Ignorar el ruido',
         consequenceText: 'Sin efecto',
         consequenceTone: 'neutral',
         apply: () => ({}),

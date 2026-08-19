@@ -9,6 +9,7 @@ import type {
   Trophy,
   GameState,
   GameEvent,
+  EventEffect,
   CareerPeriod,
   Award,
 } from '../types'
@@ -30,16 +31,6 @@ export function randFloat(min: number, max: number, decimals = 1): number {
 
 function pick<T>(arr: T[]): T {
   return arr[randInt(0, arr.length - 1)]
-}
-
-function sampleDistinct<T>(arr: T[], n: number): T[] {
-  const pool = [...arr]
-  const result: T[] = []
-  while (result.length < n && pool.length > 0) {
-    const idx = randInt(0, pool.length - 1)
-    result.push(pool.splice(idx, 1)[0])
-  }
-  return result
 }
 
 function weightedSample<T>(items: { item: T; weight: number }[], n: number): T[] {
@@ -279,12 +270,12 @@ export function checkTrophies(
   ovr: number,
   position: Position,
   isFirstPeriod: boolean,
-  reducedChampionship: boolean,
+  champProbMultiplier: number,
   teamTier: Tier
 ): Trophy[] {
   const trophies: Trophy[] = []
 
-  const champChance = calcChampionshipProb(ovr, teamTier) * (reducedChampionship ? 0.5 : 1)
+  const champChance = calcChampionshipProb(ovr, teamTier) * champProbMultiplier
   const wonChampionship = Math.random() < champChance
   if (wonChampionship) trophies.push('NBA Championship')
 
@@ -368,36 +359,13 @@ export function buildMarketDecision(
   currentTeam: Team,
   age: number,
   ovr: number,
-  extraOption: boolean,
-  forceSuperteam: boolean,
-  forceEurope: boolean,
+  forcedTeamChange: boolean,
   contractBonus = 0,
   prevSalary?: number
 ): Decision {
   const options: TeamOption[] = []
 
-  if (forceEurope) {
-    const europeTeams = sampleDistinct(
-      MINOR_TEAMS.filter((t) => t.type === 'europe'),
-      2
-    )
-    for (const t of europeTeams) options.push(buildOption(t, 'Europa', age, ovr, contractBonus, {}, prevSalary))
-    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
-    return {
-      kind: 'market',
-      title: 'MERCADO DE PASES',
-      subtitle: `Llegaron ofertas desde Europa después de tu último tramo, ${lastName || 'jugador'}.`,
-      options,
-    }
-  }
-
-  if (forceSuperteam) {
-    const eliteTeams = NBA_TEAMS.filter((t) => t.tier === 'elite' && t.id !== currentTeam.id)
-    const superteam = pick(eliteTeams)
-    options.push(buildOption(superteam, 'NBA Roster', age, ovr, contractBonus, { isSuperteamForced: true }, prevSalary))
-  }
-
-  const excludeIds = new Set([currentTeam.id, ...options.map((o) => o.team.id)])
+  const excludeIds = new Set([currentTeam.id])
   const availableNba = NBA_TEAMS.filter((t) => !excludeIds.has(t.id))
 
   const weighted = availableNba.map((t) => ({
@@ -416,7 +384,9 @@ export function buildMarketDecision(
         : 1,
   }))
 
-  const needed = (extraOption ? 3 : 2) - options.length
+  // A forced team change (e.g. after demanding a trade) drops the "stay"
+  // option, so offer one extra alternative to keep the choice meaningful.
+  const needed = forcedTeamChange ? 3 : 2
   const declining = age >= 33 && Math.random() < 0.4
 
   let picks: Team[] = []
@@ -431,12 +401,16 @@ export function buildMarketDecision(
     options.push(buildOption(t, contractTypeForTier(t), age, ovr, contractBonus, {}, prevSalary))
   }
 
-  options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
+  if (!forcedTeamChange) {
+    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
+  }
 
   return {
     kind: 'market',
     title: 'MERCADO DE PASES',
-    subtitle: `Llegaron ofertas después de tu último tramo. Podés aceptar una o quedarte en ${currentTeam.name}.`,
+    subtitle: forcedTeamChange
+      ? `La salida de ${currentTeam.name} ya está decidida. Elegí tu próximo destino, ${lastName || 'jugador'}.`
+      : `Llegaron ofertas después de tu último tramo. Podés aceptar una o quedarte en ${currentTeam.name}.`,
     options,
   }
 }
@@ -479,15 +453,13 @@ export function buildDecision(
   currentTeam: Team | null,
   age: number,
   ovr: number,
-  extraOption: boolean,
-  forceSuperteam: boolean,
-  forceEurope: boolean,
+  forcedTeamChange: boolean,
   contractBonus = 0,
   prevSalary?: number
 ): Decision {
   if (kind === 'draft' || !currentTeam) return buildDraftDecision(lastName, age, ovr, contractBonus, prevSalary)
   if (kind === 'gleague') return buildGLeagueDecision(lastName, age, ovr, currentTeam, contractBonus, prevSalary)
-  return buildMarketDecision(lastName, currentTeam, age, ovr, extraOption, forceSuperteam, forceEurope, contractBonus, prevSalary)
+  return buildMarketDecision(lastName, currentTeam, age, ovr, forcedTeamChange, contractBonus, prevSalary)
 }
 
 export function shouldOfferGLeague(ovr: number, currentTeam: Team | null): boolean {
@@ -512,8 +484,22 @@ export function getSeasonNarrative(
   ovr: number,
   stats: { ppg: number; rpg: number; apg: number },
   wonChampionship: boolean,
-  teamTier: Tier
+  teamTier: Tier,
+  gp: number,
+  eventEffect: EventEffect | null
 ): string {
+  // An active event effect takes priority over the generic tier narrative —
+  // the player should see why their period looked the way it did.
+  if (eventEffect?.pjMultiplier !== undefined && eventEffect.pjMultiplier < 0.8) {
+    return `Una lesión te tuvo fuera varios meses. Jugaste solo ${gp} partidos.`
+  }
+  if (eventEffect?.ovrChange !== undefined && eventEffect.ovrChange < 0) {
+    return `Fue un período difícil. Tu nivel bajó — ${stats.ppg} PPG.`
+  }
+  if (eventEffect?.champProbMultiplier !== undefined && eventEffect.champProbMultiplier < 1) {
+    return `El equipo no funcionó como unidad. ${stats.ppg} puntos, sin química en el vestuario.`
+  }
+
   if (wonChampionship) return `Temporada histórica. Campeonato conseguido, ${stats.ppg} PPG en playoffs.`
   if (ovr < 68) return `Temporada de adaptación. El ritmo NBA es otro nivel — ${stats.ppg} PPG, aprendiendo.`
   if (ovr < 75) return `En desarrollo. Cada partido te hace mejor. ${stats.ppg} puntos por noche.`
@@ -542,27 +528,28 @@ export function calculatePeriod(
   prevOvr: number,
   mode: Mode,
   position: Position,
-  slowerDecay: boolean,
-  pendingOvrModifier: number,
   isFirstPeriod: boolean,
-  reducedChampionship: boolean
+  eventEffect: EventEffect | null
 ): CareerPeriod {
   // Decline/plateau checks in calculateOvrGrowth are keyed on age, so we
   // must feed it the age at the END of the tramo — otherwise a 3-year
   // Exprés tramo starting at 30 (ending at 33) never crosses the age-32
   // decline threshold.
-  let ovr = calculateOvrGrowth(prevOvr, ageEnd, team, slowerDecay, pendingOvrModifier, mode)
+  let ovr = calculateOvrGrowth(prevOvr, ageEnd, team, false, eventEffect?.ovrChange ?? 0, mode)
   if (isFirstPeriod) {
     // Cap the rookie-year jump so a first tramo never leaps more than +10
     // OVR, regardless of what the growth roll produced.
     ovr = Math.min(ovr, prevOvr + 10)
   }
-  const gp = calculateGP(mode, contractType)
+  let gp = calculateGP(mode, contractType)
+  if (eventEffect?.pjMultiplier !== undefined) {
+    gp = Math.max(0, Math.round(gp * eventEffect.pjMultiplier))
+  }
   const stats = calculatePositionStats(position, ovr)
   const { ppg, rpg, apg } = stats
-  const trophies = checkTrophies(ovr, position, isFirstPeriod, reducedChampionship, team.tier)
+  const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.tier)
   const wonChampionship = trophies.includes('NBA Championship')
-  const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier)
+  const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier, gp, eventEffect)
 
   return {
     age,
