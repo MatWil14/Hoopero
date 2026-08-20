@@ -8,9 +8,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Entrenar al límite',
-        consequenceText: '60% +3 OVR este período / 40% -1 OVR',
+        consequenceText: '60% +5 OVR este período / 40% -3 OVR',
         consequenceTone: 'positive',
-        apply: () => (Math.random() < 0.6 ? { ovrChange: 3 } : { ovrChange: -1 }),
+        apply: () => (Math.random() < 0.6 ? { ovrChange: 5 } : { ovrChange: -3 }),
       },
       {
         label: 'Descanso activo',
@@ -27,15 +27,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Aceptarlas',
-        consequenceText: '65% +20% chance de anillo / 35% lesión (-50% PJ)',
+        consequenceText: '65% +50% chance de anillo / 35% lesión (-55% PJ)',
         consequenceTone: 'neutral',
-        apply: () => (Math.random() < 0.65 ? { champProbMultiplier: 1.2 } : { pjMultiplier: 0.5 }),
+        apply: () => (Math.random() < 0.65 ? { champProbMultiplier: 1.5 } : { pjMultiplier: 0.45 }),
       },
       {
         label: 'Bajar la carga',
-        consequenceText: '-25% PJ este período',
+        consequenceText: '-50% PJ este período',
         consequenceTone: 'negative',
-        apply: () => ({ pjMultiplier: 0.75 }),
+        apply: () => ({ pjMultiplier: 0.5 }),
       },
     ],
   },
@@ -46,9 +46,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Contratarlo',
-        consequenceText: '+2 OVR',
+        consequenceText: '+4 OVR',
         consequenceTone: 'positive',
-        apply: () => ({ ovrChange: 2 }),
+        apply: () => ({ ovrChange: 4 }),
       },
       {
         label: 'Trabajo solo',
@@ -65,15 +65,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Forzar y jugar',
-        consequenceText: '50% sin efecto / 50% -2 OVR y -40% PJ',
+        consequenceText: '50% sin efecto / 50% -4 OVR y -60% PJ',
         consequenceTone: 'negative',
-        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -2, pjMultiplier: 0.6 }),
+        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -4, pjMultiplier: 0.4 }),
       },
       {
         label: 'Recuperarte bien',
-        consequenceText: '-30% PJ, sin riesgo de OVR',
+        consequenceText: '-55% PJ, sin riesgo de OVR',
         consequenceTone: 'negative',
-        apply: () => ({ pjMultiplier: 0.7 }),
+        apply: () => ({ pjMultiplier: 0.45 }),
       },
     ],
   },
@@ -84,13 +84,13 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Pelearla adentro',
-        consequenceText: '-35% chance de campeonato este período',
+        consequenceText: '-60% chance de campeonato este período',
         consequenceTone: 'negative',
-        apply: () => ({ champProbMultiplier: 0.65 }),
+        apply: () => ({ champProbMultiplier: 0.4 }),
       },
       {
         label: 'Pedir el traspaso',
-        consequenceText: 'Próxima decisión: sin opción de quedarte',
+        consequenceText: 'Cambio de equipo automático',
         consequenceTone: 'neutral',
         apply: () => ({ forcedTeamChange: true }),
       },
@@ -103,13 +103,13 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Competir en práctica',
-        consequenceText: '50% sin efecto / 50% -35% PJ',
+        consequenceText: '50% sin efecto / 50% -55% PJ',
         consequenceTone: 'neutral',
-        apply: () => (Math.random() < 0.5 ? { pjMultiplier: 1.0 } : { pjMultiplier: 0.65 }),
+        apply: () => (Math.random() < 0.5 ? {} : { pjMultiplier: 0.45 }),
       },
       {
         label: 'Pedir salida',
-        consequenceText: 'Próxima decisión: sin opción de quedarte',
+        consequenceText: 'Cambio de equipo automático',
         consequenceTone: 'neutral',
         apply: () => ({ forcedTeamChange: true }),
       },
@@ -122,15 +122,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Hablarlo internamente',
-        consequenceText: '60% sin efecto / 40% -20% PJ',
+        consequenceText: '60% sin efecto / 40% -50% PJ',
         consequenceTone: 'neutral',
-        apply: () => (Math.random() < 0.6 ? {} : { pjMultiplier: 0.8 }),
+        apply: () => (Math.random() < 0.6 ? {} : { pjMultiplier: 0.5 }),
       },
       {
         label: 'Ignorarlo',
-        consequenceText: '-20% chance de campeonato este período',
+        consequenceText: '-60% chance de campeonato este período',
         consequenceTone: 'negative',
-        apply: () => ({ champProbMultiplier: 0.8 }),
+        apply: () => ({ champProbMultiplier: 0.4 }),
       },
     ],
   },
@@ -141,15 +141,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Adaptarme',
-        consequenceText: '-1 OVR mientras te acomodás, sin pérdida de minutos',
+        consequenceText: '-3 OVR mientras te acomodás, sin pérdida de minutos',
         consequenceTone: 'negative',
-        apply: () => ({ ovrChange: -1, pjMultiplier: 1.0 }),
+        apply: () => ({ ovrChange: -3 }),
       },
       {
         label: 'Mantener mi estilo',
-        consequenceText: '-25% PJ',
+        consequenceText: '-50% PJ',
         consequenceTone: 'negative',
-        apply: () => ({ pjMultiplier: 0.75 }),
+        apply: () => ({ pjMultiplier: 0.5 }),
       },
     ],
   },
@@ -160,9 +160,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Irme a Europa',
-        consequenceText: '+$8M al contrato, -2 OVR',
+        consequenceText: '+$10M al contrato, -4 OVR',
         consequenceTone: 'neutral',
-        apply: () => ({ contractBonus: 8, ovrChange: -2 }),
+        apply: () => ({ contractBonus: 10, ovrChange: -4 }),
       },
       {
         label: 'Quedarme en NBA',
@@ -179,9 +179,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Firmar ya',
-        consequenceText: '+$5M al contrato, +10% chance de campeonato',
+        consequenceText: '+$8M al contrato, +40% chance de campeonato',
         consequenceTone: 'positive',
-        apply: () => ({ contractBonus: 5, champProbMultiplier: 1.1 }),
+        apply: () => ({ contractBonus: 8, champProbMultiplier: 1.4 }),
       },
       {
         label: 'Esperar al mercado',
@@ -198,9 +198,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Aceptar el rol',
-        consequenceText: '-1 OVR en tus stats, +15% chance de campeonato',
+        consequenceText: '-3 OVR en tus stats, +40% chance de campeonato',
         consequenceTone: 'neutral',
-        apply: () => ({ ovrChange: -1, champProbMultiplier: 1.15 }),
+        apply: () => ({ ovrChange: -3, champProbMultiplier: 1.4 }),
       },
       {
         label: 'Concentrarme en mí',
@@ -217,15 +217,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Disculparte públicamente',
-        consequenceText: '-1 OVR',
+        consequenceText: '-3 OVR',
         consequenceTone: 'negative',
-        apply: () => ({ ovrChange: -1 }),
+        apply: () => ({ ovrChange: -3 }),
       },
       {
         label: 'No dar explicaciones',
-        consequenceText: '50% sin efecto / 50% -2 OVR y -15% PJ',
+        consequenceText: '50% sin efecto / 50% -4 OVR y -50% PJ',
         consequenceTone: 'negative',
-        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -2, pjMultiplier: 0.85 }),
+        apply: () => (Math.random() < 0.5 ? {} : { ovrChange: -4, pjMultiplier: 0.5 }),
       },
     ],
   },
@@ -236,15 +236,15 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Retractarte',
-        consequenceText: '-10% PJ',
+        consequenceText: '-50% PJ',
         consequenceTone: 'negative',
-        apply: () => ({ pjMultiplier: 0.9 }),
+        apply: () => ({ pjMultiplier: 0.5 }),
       },
       {
         label: 'Sostenerla',
-        consequenceText: '40% sin opción de quedarte / 60% -25% chance de campeonato',
+        consequenceText: '40% cambio de equipo automático / 60% -60% chance de campeonato',
         consequenceTone: 'negative',
-        apply: () => (Math.random() < 0.4 ? { forcedTeamChange: true } : { champProbMultiplier: 0.75 }),
+        apply: () => (Math.random() < 0.4 ? { forcedTeamChange: true } : { champProbMultiplier: 0.4 }),
       },
     ],
   },
@@ -255,11 +255,11 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Aceptar las cámaras',
-        consequenceText: '+$4M al contrato, 30% -15% PJ por la distracción',
+        consequenceText: '+$8M al contrato, 30% -50% PJ por la distracción',
         consequenceTone: 'positive',
         apply: () => {
-          const extra = Math.random() < 0.3 ? { pjMultiplier: 0.85 } : {}
-          return { contractBonus: 4, ...extra }
+          const extra = Math.random() < 0.3 ? { pjMultiplier: 0.5 } : {}
+          return { contractBonus: 8, ...extra }
         },
       },
       {
@@ -278,9 +278,9 @@ export const GAME_EVENTS: GameEvent[] = [
     options: [
       {
         label: 'Usarlo como motivación',
-        consequenceText: '70% +2 OVR / 30% sin efecto',
+        consequenceText: '70% +5 OVR / 30% sin efecto',
         consequenceTone: 'positive',
-        apply: () => (Math.random() < 0.7 ? { ovrChange: 2 } : {}),
+        apply: () => (Math.random() < 0.7 ? { ovrChange: 5 } : {}),
       },
       {
         label: 'Ignorar el ruido',

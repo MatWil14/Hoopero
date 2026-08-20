@@ -62,6 +62,8 @@ export interface CareerPeriod {
   trophies: Trophy[]
   narrative: string
   isNationalTeam: false
+  eventId: string | null
+  eventFeedback: string | null
 }
 
 export interface NationalTeamRecord {
@@ -144,6 +146,5 @@ export interface GameState {
   currentDecision: Decision | null
   currentEvent: GameEvent | null
   ageIndex: number
-  activeEventEffect: EventEffect | null
   isRetired: boolean
 }

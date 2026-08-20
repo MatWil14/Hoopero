@@ -50,26 +50,27 @@ function TimelineRow({ period }: { period: CareerPeriod }) {
   const apg = useCountUp(period.apg, 800, 300)
 
   return (
-    <div
-      className={`grid grid-cols-[70px_1fr_70px_60px_60px_60px_60px_110px] gap-2 px-4 py-3 items-center border-b border-gray-900 animate-in ${rowTint(
-        period
-      )}`}
-    >
-      <div className="text-gray-300 font-semibold">{period.age}</div>
-      <div className="flex items-center gap-2 min-w-0">
-        <TeamLogo team={period.team} size={28} />
-        <span className="truncate text-white text-sm">{period.team.name}</span>
+    <div className={`border-b border-gray-900 animate-in ${rowTint(period)}`}>
+      <div className="grid grid-cols-[70px_1fr_70px_60px_60px_60px_60px_110px] gap-2 px-4 py-3 items-center">
+        <div className="text-gray-300 font-semibold">{period.age}</div>
+        <div className="flex items-center gap-2 min-w-0">
+          <TeamLogo team={period.team} size={28} />
+          <span className="truncate text-white text-sm">{period.team.name}</span>
+        </div>
+        <div className="text-center text-orange-400 font-bold">{period.ovr}</div>
+        <div className="text-center text-gray-300">{period.gp}</div>
+        <div className="text-center text-gray-300">{ppg.toFixed(1)}</div>
+        <div className="text-center text-gray-300">{rpg.toFixed(1)}</div>
+        <div className="text-center text-gray-300">{apg.toFixed(1)}</div>
+        <div className="text-sm">
+          {period.trophies.length > 0
+            ? period.trophies.map((t, i) => <TrophyIcon key={i} trophy={t} size={16} className="mr-0.5" />)
+            : <span className="text-gray-700">—</span>}
+        </div>
       </div>
-      <div className="text-center text-orange-400 font-bold">{period.ovr}</div>
-      <div className="text-center text-gray-300">{period.gp}</div>
-      <div className="text-center text-gray-300">{ppg.toFixed(1)}</div>
-      <div className="text-center text-gray-300">{rpg.toFixed(1)}</div>
-      <div className="text-center text-gray-300">{apg.toFixed(1)}</div>
-      <div className="text-sm">
-        {period.trophies.length > 0
-          ? period.trophies.map((t, i) => <TrophyIcon key={i} trophy={t} size={16} className="mr-0.5" />)
-          : <span className="text-gray-700">—</span>}
-      </div>
+      {period.eventFeedback && (
+        <div className="px-4 pb-2 -mt-1.5 text-xs text-accent/80">{period.eventFeedback}</div>
+      )}
     </div>
   )
 }

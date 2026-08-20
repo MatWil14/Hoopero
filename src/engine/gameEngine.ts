@@ -437,6 +437,25 @@ export function buildMarketDecision(
   }
 }
 
+// When an event's effect forces a team change, the swap is applied
+// automatically as a consequence of the event — no market screen is shown.
+// When it doesn't, the player simply keeps their current team/contract for
+// the period the event covers. Either way this reuses buildMarketDecision's
+// team-picking logic instead of duplicating it.
+export function resolveEventTeamOption(
+  lastName: string,
+  currentTeam: Team,
+  age: number,
+  ovr: number,
+  forcedTeamChange: boolean,
+  contractBonus: number,
+  prevSalary?: number
+): TeamOption {
+  const decision = buildMarketDecision(lastName, currentTeam, age, ovr, forcedTeamChange, contractBonus, prevSalary)
+  if (forcedTeamChange) return pick(decision.options)
+  return decision.options.find((o) => o.isStay) ?? decision.options[0]
+}
+
 export function buildGLeagueDecision(
   lastName: string,
   age: number,
@@ -534,6 +553,33 @@ export function getSeasonNarrative(
   return `Leyenda en curso. ${stats.ppg} puntos por noche, uno de los mejores de todos los tiempos.`
 }
 
+// ---------- event feedback ----------
+
+// Short, human-readable line describing what an event actually did to the
+// period, so the timeline can show why a period looked the way it did.
+// Ordered by how dramatic/legible the consequence is; falls back to the
+// event's own title when the effect was cosmetic (e.g. both options no-op).
+function getEventFeedback(eventId: string | null, effect: EventEffect | null, gp: number): string | null {
+  if (!eventId || !effect) return null
+
+  if (effect.forcedTeamChange) return 'Pediste el traspaso y cambiaste de equipo'
+  if (effect.pjMultiplier !== undefined && effect.pjMultiplier < 0.6) return `Lesión: jugaste solo ${gp} partidos`
+  if (effect.champProbMultiplier !== undefined && effect.champProbMultiplier < 0.5)
+    return 'Los problemas internos hundieron las chances de campeonato'
+  if (effect.ovrChange !== undefined && effect.ovrChange > 0) return `+${effect.ovrChange} OVR — el trabajo extra dio resultados`
+  if (effect.ovrChange !== undefined && effect.ovrChange < 0) return `${effect.ovrChange} OVR — un período complicado`
+  if (effect.champProbMultiplier !== undefined && effect.champProbMultiplier > 1)
+    return 'El equipo mejoró sus chances de campeonato este período'
+  if (effect.contractBonus !== undefined && effect.contractBonus > 0) return `+$${effect.contractBonus}M en el contrato`
+  if (effect.contractBonus !== undefined && effect.contractBonus < 0) return `$${effect.contractBonus}M en el contrato`
+  if (effect.activateNationalTeam) return 'Debutaste con la selección nacional'
+  if (effect.pjMultiplier !== undefined && effect.pjMultiplier < 1) return `Menos protagonismo: jugaste ${gp} partidos`
+  if (effect.pjMultiplier !== undefined && effect.pjMultiplier > 1) return `Más protagonismo: jugaste ${gp} partidos`
+
+  const event = GAME_EVENTS.find((e) => e.id === eventId)
+  return event ? `Evento: ${event.title}` : null
+}
+
 // ---------- period calc ----------
 
 export interface PeriodCalcResult {
@@ -551,7 +597,8 @@ export function calculatePeriod(
   mode: Mode,
   position: Position,
   isFirstPeriod: boolean,
-  eventEffect: EventEffect | null
+  eventEffect: EventEffect | null,
+  eventId: string | null = null
 ): CareerPeriod {
   // Decline/plateau checks in calculateOvrGrowth are keyed on age, so we
   // must feed it the age at the END of the tramo — otherwise a 3-year
@@ -573,6 +620,7 @@ export function calculatePeriod(
   const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.wins, stats, gp, maxGp)
   const wonChampionship = trophies.includes('NBA Championship')
   const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier, gp, eventEffect)
+  const eventFeedback = getEventFeedback(eventId, eventEffect, gp)
 
   return {
     age,
@@ -588,6 +636,8 @@ export function calculatePeriod(
     trophies,
     narrative,
     isNationalTeam: false,
+    eventId,
+    eventFeedback,
   }
 }
 
