@@ -271,7 +271,10 @@ export function checkTrophies(
   position: Position,
   isFirstPeriod: boolean,
   champProbMultiplier: number,
-  teamTier: Tier
+  teamTier: Tier,
+  stats: { ppg: number; rpg: number; apg: number },
+  gp: number,
+  maxGp: number
 ): Trophy[] {
   const trophies: Trophy[] = []
 
@@ -279,16 +282,29 @@ export function checkTrophies(
   const wonChampionship = Math.random() < champChance
   if (wonChampionship) trophies.push('NBA Championship')
 
+  // Positional stat floor: bigs qualify on rebounding, point guards on
+  // assists, wings/guards on scoring — a low-usage big can't ride a raw
+  // PPG number into the All-Star game.
+  const allStarStatMet =
+    position === 'C' || position === 'PF'
+      ? stats.rpg >= 9
+      : position === 'PG'
+        ? stats.apg >= 8
+        : stats.ppg >= 15
+  const allStarEligible = ovr >= 80 && allStarStatMet && gp >= maxGp * 0.5
   const allStarChance = ovr >= 85 ? 0.7 : ovr >= 78 ? 0.4 : 0.1
-  if (Math.random() < allStarChance) trophies.push('All-Star')
+  const madeAllStar = allStarEligible && Math.random() < allStarChance
+  if (madeAllStar) trophies.push('All-Star')
 
+  const allNbaEligible = ovr >= 85 && stats.ppg >= 18 && madeAllStar
   const allNbaChance = ovr >= 88 ? 0.6 : ovr >= 82 ? 0.3 : 0.05
-  if (Math.random() < allNbaChance) trophies.push('All-NBA Team')
+  if (allNbaEligible && Math.random() < allNbaChance) trophies.push('All-NBA Team')
 
+  const mvpEligible = ovr >= 87 && stats.ppg >= 22 && gp >= maxGp * 0.6 && champChance >= 0.3
   const mvpChance = ovr >= 94 ? 0.3 : ovr >= 90 ? 0.1 : 0
-  if (Math.random() < mvpChance) trophies.push('MVP')
+  if (mvpEligible && Math.random() < mvpChance) trophies.push('MVP')
 
-  if (wonChampionship) {
+  if (wonChampionship && stats.ppg >= 20 && ovr >= 83) {
     const fmvpChance = ovr >= 90 ? 0.45 : 0.2
     if (Math.random() < fmvpChance) trophies.push('Finals MVP')
   }
@@ -547,7 +563,8 @@ export function calculatePeriod(
   }
   const stats = calculatePositionStats(position, ovr)
   const { ppg, rpg, apg } = stats
-  const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.tier)
+  const maxGp = 82 * (ageEnd - age)
+  const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.tier, stats, gp, maxGp)
   const wonChampionship = trophies.includes('NBA Championship')
   const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier, gp, eventEffect)
 
@@ -578,8 +595,18 @@ export function computeIndividualAwards(careerHistory: CareerPeriod[], peakOvr: 
     }
   }
 
-  const nbaPeriods = careerHistory.filter((p) => p.team.type === 'nba').length
-  if (peakOvr >= 90 && nbaPeriods >= 5) {
+  const championships = counts.get('NBA Championship') ?? 0
+  const allStarSelections = counts.get('All-Star') ?? 0
+  const totalGp = careerHistory.reduce((sum, p) => sum + p.gp, 0)
+  const careerPpg = totalGp > 0 ? careerHistory.reduce((sum, p) => sum + p.ppg * p.gp, 0) / totalGp : 0
+
+  const hallOfFameEligible =
+    peakOvr >= 90 ||
+    championships >= 2 ||
+    allStarSelections >= 4 ||
+    (careerPpg >= 18 && peakOvr >= 85)
+
+  if (hallOfFameEligible) {
     counts.set('Hall of Fame', 1)
   }
 
