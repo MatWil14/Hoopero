@@ -32,6 +32,7 @@ export interface Team {
   div: string | null
   color: string
   tier: Tier
+  wins: number
   type: TeamType
   logoUrl?: string
 }

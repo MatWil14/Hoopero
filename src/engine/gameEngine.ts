@@ -251,19 +251,15 @@ export function calculateContract(age: number, ovr: number, teamType: Team['type
 // ---------- trophies ----------
 
 // Championships are rare: even a superstar needs a strong roster around
-// them, so a rebuild-tier team drags the odds down hard.
-export function calcChampionshipProb(ovr: number, teamTier: Tier): number {
-  let base = 0
-  if (ovr < 72) base = 0.01
-  else if (ovr < 78) base = 0.04
-  else if (ovr < 83) base = 0.09
-  else if (ovr < 88) base = 0.17
-  else if (ovr < 93) base = 0.28
-  else if (ovr < 97) base = 0.4
-  else base = 0.52
-
-  const tierMult: Record<Tier, number> = { elite: 1.6, mid: 1.0, rebuild: 0.35 }
-  return Math.min(0.65, base * tierMult[teamTier])
+// them, so a team's real win total drags (or boosts) the odds directly.
+// teamStrength ranges ~0.2-0.78 across real 2025-26 records; playerStrength
+// normalizes OVR 60-100 to 0-1. The 0.45 scale keeps the best team + best
+// player combo capped at a "reasonable" ceiling instead of a near-certainty.
+export function calcChampionshipProb(ovr: number, teamWins: number): number {
+  const teamStrength = clamp(teamWins / 82, 0, 1)
+  const playerStrength = clamp((ovr - 60) / 40, 0, 1)
+  const raw = teamStrength * 0.6 + playerStrength * 0.4
+  return Math.min(0.45, raw * 0.45)
 }
 
 export function checkTrophies(
@@ -271,14 +267,14 @@ export function checkTrophies(
   position: Position,
   isFirstPeriod: boolean,
   champProbMultiplier: number,
-  teamTier: Tier,
+  teamWins: number,
   stats: { ppg: number; rpg: number; apg: number },
   gp: number,
   maxGp: number
 ): Trophy[] {
   const trophies: Trophy[] = []
 
-  const champChance = calcChampionshipProb(ovr, teamTier) * champProbMultiplier
+  const champChance = calcChampionshipProb(ovr, teamWins) * champProbMultiplier
   const wonChampionship = Math.random() < champChance
   if (wonChampionship) trophies.push('NBA Championship')
 
@@ -347,10 +343,20 @@ function contractTypeForTier(team: Team): string {
   return team.tier === 'rebuild' ? 'Two-Way Contract' : 'NBA Roster'
 }
 
+// A weak team (wins < 35) only makes sense as an offer for a player who
+// isn't yet a real difference-maker (OVR < 78); a contender (wins > 55)
+// only realistically has a roster spot for a player good enough to help
+// (OVR >= 75). Falls back to the unfiltered pool if nothing survives, so
+// a pick() never runs on an empty array.
+function filterTeamsForOvr(teams: Team[], ovr: number): Team[] {
+  const filtered = teams.filter((t) => !((t.wins < 35 && ovr >= 78) || (t.wins > 55 && ovr < 75)))
+  return filtered.length > 0 ? filtered : teams
+}
+
 export function buildDraftDecision(lastName: string, age: number, ovr: number, contractBonus = 0, prevSalary?: number): Decision {
-  const rebuildTeams = NBA_TEAMS.filter((t) => t.tier === 'rebuild')
-  const midTeams = NBA_TEAMS.filter((t) => t.tier === 'mid')
-  const eliteTeams = NBA_TEAMS.filter((t) => t.tier === 'elite')
+  const rebuildTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'rebuild'), ovr)
+  const midTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'mid'), ovr)
+  const eliteTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'elite'), ovr)
 
   const rebuild = pick(rebuildTeams)
   const mid = pick(midTeams)
@@ -382,7 +388,7 @@ export function buildMarketDecision(
   const options: TeamOption[] = []
 
   const excludeIds = new Set([currentTeam.id])
-  const availableNba = NBA_TEAMS.filter((t) => !excludeIds.has(t.id))
+  const availableNba = filterTeamsForOvr(NBA_TEAMS.filter((t) => !excludeIds.has(t.id)), ovr)
 
   const weighted = availableNba.map((t) => ({
     item: t,
@@ -448,7 +454,7 @@ export function buildGLeagueDecision(
   ]
 
   if (ovr > 67) {
-    const weakNba = pick(NBA_TEAMS.filter((t) => t.tier === 'rebuild'))
+    const weakNba = pick(filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'rebuild'), ovr))
     options.push(buildOption(weakNba, 'Two-Way Contract', age, ovr, contractBonus, {}, prevSalary))
   } else {
     const altEurope = pick(MINOR_TEAMS.filter((t) => t.type === 'europe' && t.id !== europe.id))
@@ -564,7 +570,7 @@ export function calculatePeriod(
   const stats = calculatePositionStats(position, ovr)
   const { ppg, rpg, apg } = stats
   const maxGp = 82 * (ageEnd - age)
-  const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.tier, stats, gp, maxGp)
+  const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.wins, stats, gp, maxGp)
   const wonChampionship = trophies.includes('NBA Championship')
   const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier, gp, eventEffect)
 
