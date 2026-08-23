@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 interface OvrBadgeProps {
   ovr: number
   size?: number
+  square?: boolean
 }
 
 function ovrColors(ovr: number): { border: string; text: string } {
@@ -16,7 +17,7 @@ const COUNT_DURATION_MS = 1200
 const POP_DURATION_MS = 200
 const FLOAT_DURATION_MS = 900
 
-export default function OvrBadge({ ovr, size = 80 }: OvrBadgeProps) {
+export default function OvrBadge({ ovr, size = 80, square = false }: OvrBadgeProps) {
   const [displayOvr, setDisplayOvr] = useState(ovr)
   const [direction, setDirection] = useState<'up' | 'down' | null>(null)
   const [popping, setPopping] = useState(false)
@@ -75,7 +76,7 @@ export default function OvrBadge({ ovr, size = 80 }: OvrBadgeProps) {
   return (
     <div className="relative inline-flex" style={{ width: size, height: size }}>
       <div
-        className={`flex items-center justify-center rounded-full border-[3px] ${border} ${text} font-black shrink-0 ${glowClass} ${
+        className={`flex items-center justify-center ${square ? 'rounded-xl' : 'rounded-full'} border-[3px] ${border} ${text} font-black shrink-0 ${glowClass} ${
           popping ? 'ovr-pop' : ''
         }`}
         style={{ width: size, height: size, fontSize: size * 0.34 }}

@@ -140,6 +140,14 @@ body {
   animation: ovr-float-down 0.9s ease-out forwards;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .parquet-bg {
   background-image: repeating-linear-gradient(
       90deg,
