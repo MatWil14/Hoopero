@@ -31,7 +31,7 @@ export interface Team {
   conf: Conference
   div: string | null
   color: string
-  tier: Tier
+  tier?: Tier
   wins: number
   type: TeamType
   logoUrl?: string

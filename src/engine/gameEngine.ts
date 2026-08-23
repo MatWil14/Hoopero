@@ -338,9 +338,22 @@ function buildOption(
   }
 }
 
-function contractTypeForTier(team: Team): string {
+// G League/Europe fall back to their manual tier since they have no real
+// NBA win-loss record to derive strength from.
+function getTeamTier(team: Team): Tier {
+  if (team.tier) return team.tier
+  if (team.wins >= 50) return 'elite'
+  if (team.wins >= 35) return 'mid'
+  return 'rebuild'
+}
+
+// An NBA-caliber player (OVR >= 76) never signs a Two-Way, regardless of
+// how weak the team is. Below that, only rebuilding teams offer Two-Way —
+// mid/elite teams still offer a roster spot for depth.
+function contractTypeForTier(team: Team, ovr: number): string {
   if (team.type !== 'nba') return team.type === 'gleague' ? 'G League' : 'Europa'
-  return team.tier === 'rebuild' ? 'Two-Way Contract' : 'NBA Roster'
+  if (ovr >= 76) return 'NBA Roster'
+  return getTeamTier(team) === 'rebuild' ? 'Two-Way Contract' : 'NBA Roster'
 }
 
 // A weak team (wins < 35) only makes sense as an offer for a player who
@@ -354,9 +367,9 @@ function filterTeamsForOvr(teams: Team[], ovr: number): Team[] {
 }
 
 export function buildDraftDecision(lastName: string, age: number, ovr: number, contractBonus = 0, prevSalary?: number): Decision {
-  const rebuildTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'rebuild'), ovr)
-  const midTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'mid'), ovr)
-  const eliteTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'elite'), ovr)
+  const rebuildTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => getTeamTier(t) === 'rebuild'), ovr)
+  const midTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => getTeamTier(t) === 'mid'), ovr)
+  const eliteTeams = filterTeamsForOvr(NBA_TEAMS.filter((t) => getTeamTier(t) === 'elite'), ovr)
 
   const rebuild = pick(rebuildTeams)
   const mid = pick(midTeams)
@@ -393,13 +406,13 @@ export function buildMarketDecision(
   const weighted = availableNba.map((t) => ({
     item: t,
     weight:
-      t.tier === 'elite'
+      getTeamTier(t) === 'elite'
         ? ovr >= 85
           ? 3
           : ovr >= 75
           ? 2
           : 1
-        : t.tier === 'mid'
+        : getTeamTier(t) === 'mid'
         ? 2
         : ovr <= 75
         ? 2
@@ -420,11 +433,11 @@ export function buildMarketDecision(
   }
 
   for (const t of picks) {
-    options.push(buildOption(t, contractTypeForTier(t), age, ovr, contractBonus, {}, prevSalary))
+    options.push(buildOption(t, contractTypeForTier(t, ovr), age, ovr, contractBonus, {}, prevSalary))
   }
 
   if (!forcedTeamChange) {
-    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam), age, ovr, contractBonus, { isStay: true }, prevSalary))
+    options.push(buildOption(currentTeam, contractTypeForTier(currentTeam, ovr), age, ovr, contractBonus, { isStay: true }, prevSalary))
   }
 
   return {
@@ -473,7 +486,7 @@ export function buildGLeagueDecision(
   ]
 
   if (ovr > 67) {
-    const weakNba = pick(filterTeamsForOvr(NBA_TEAMS.filter((t) => t.tier === 'rebuild'), ovr))
+    const weakNba = pick(filterTeamsForOvr(NBA_TEAMS.filter((t) => getTeamTier(t) === 'rebuild'), ovr))
     options.push(buildOption(weakNba, 'Two-Way Contract', age, ovr, contractBonus, {}, prevSalary))
   } else {
     const altEurope = pick(MINOR_TEAMS.filter((t) => t.type === 'europe' && t.id !== europe.id))
@@ -619,7 +632,7 @@ export function calculatePeriod(
   const maxGp = 82 * (ageEnd - age)
   const trophies = checkTrophies(ovr, position, isFirstPeriod, eventEffect?.champProbMultiplier ?? 1, team.wins, stats, gp, maxGp)
   const wonChampionship = trophies.includes('NBA Championship')
-  const narrative = getSeasonNarrative(ovr, stats, wonChampionship, team.tier, gp, eventEffect)
+  const narrative = getSeasonNarrative(ovr, stats, wonChampionship, getTeamTier(team), gp, eventEffect)
   const eventFeedback = getEventFeedback(eventId, eventEffect, gp)
 
   return {
