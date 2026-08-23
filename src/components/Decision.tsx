@@ -10,19 +10,26 @@ interface DecisionProps {
 export default function Decision({ decision, onChoose, narrative }: DecisionProps) {
   const stayOption = decision.options.find((o) => o.isStay)
   const otherOptions = decision.options.filter((o) => !o.isStay)
+  const allOptions = stayOption ? [...otherOptions, stayOption] : otherOptions
 
   return (
-    <div className="animate-in flex-1 min-h-0 flex flex-col justify-between">
-      <div className="shrink-0">
+    <div className="animate-in flex flex-col gap-3">
+      <div>
         {narrative && <p className="text-gray-400 text-sm line-clamp-2 mb-2">{narrative}</p>}
         <h2 className="text-accent text-xs font-bold tracking-widest uppercase">{decision.title}</h2>
+        <p className="text-gray-500 text-xs mt-1">{decision.subtitle}</p>
       </div>
 
-      <div className="min-h-0 overflow-y-auto flex flex-col gap-2">
-        {otherOptions.map((option, idx) => (
-          <TeamOptionCard key={idx} option={option} onClick={() => onChoose(option)} />
-        ))}
-        {stayOption && <TeamOptionCard option={stayOption} onClick={() => onChoose(stayOption)} />}
+      <div className="grid grid-cols-2 gap-3">
+        {allOptions.map((option, idx) => {
+          const isLastOdd = allOptions.length % 2 === 1 && idx === allOptions.length - 1
+          const spanClass = isLastOdd ? (allOptions.length === 1 ? 'col-span-2' : 'col-span-2 mx-auto w-1/2') : ''
+          return (
+            <div key={idx} className={spanClass}>
+              <TeamOptionCard option={option} onClick={() => onChoose(option)} />
+            </div>
+          )
+        })}
       </div>
     </div>
   )

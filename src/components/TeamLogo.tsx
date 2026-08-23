@@ -4,6 +4,7 @@ import type { Team } from '../types'
 interface TeamLogoProps {
   team: Team
   size?: number
+  className?: string
 }
 
 function isLightColor(hex: string): boolean {
@@ -16,14 +17,14 @@ function isLightColor(hex: string): boolean {
   return luminance > 0.6
 }
 
-export default function TeamLogo({ team, size = 40 }: TeamLogoProps) {
+export default function TeamLogo({ team, size = 40, className = '' }: TeamLogoProps) {
   const [failed, setFailed] = useState(false)
 
   if (!team.logoUrl || failed) {
     const textColor = isLightColor(team.color) ? '#111111' : '#ffffff'
     return (
       <div
-        className="flex items-center justify-center rounded-full font-black shrink-0 ring-1 ring-white/10"
+        className={`flex items-center justify-center rounded-full font-black shrink-0 ring-1 ring-white/10 ${className}`}
         style={{
           width: size,
           height: size,
@@ -41,7 +42,7 @@ export default function TeamLogo({ team, size = 40 }: TeamLogoProps) {
     <img
       src={team.logoUrl}
       alt={team.name}
-      className="object-contain shrink-0"
+      className={`object-contain shrink-0 ${className}`}
       style={{ width: size, height: size }}
       onError={() => setFailed(true)}
     />

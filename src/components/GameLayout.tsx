@@ -26,8 +26,8 @@ export default function GameLayout({ state, children }: GameLayoutProps) {
         </span>
       </header>
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        <div className="w-full md:w-[380px] shrink-0 border-r border-gray-900 h-full flex flex-col overflow-hidden p-4">
-          <div className="flex items-center gap-3 mb-3 shrink-0">
+        <div className="w-full md:w-[380px] shrink-0 border-r border-gray-900 h-full flex flex-col gap-4 p-4 overflow-hidden">
+          <div className="flex items-center gap-3 shrink-0">
             <OvrBadge ovr={state.currentOvr} />
             <div className="min-w-0">
               <div className="text-white font-bold text-base truncate">
@@ -44,7 +44,7 @@ export default function GameLayout({ state, children }: GameLayoutProps) {
             </div>
           </div>
 
-          <div className="shrink-0 mb-3 leading-tight">
+          <div className="shrink-0 leading-tight">
             <div className="text-sm">
               <span className="text-white font-bold">${state.currentContract.toFixed(1)}M</span>{' '}
               <span className="text-gray-500 text-xs">contrato</span>
