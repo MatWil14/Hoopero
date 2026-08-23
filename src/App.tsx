@@ -33,7 +33,7 @@ export default function App() {
         state={state}
         onRestart={() => {
           reset()
-          setLocalPhase('home')
+          setLocalPhase('create')
         }}
       />
     )
