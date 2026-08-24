@@ -7,6 +7,8 @@ import type {
   DecisionKind,
   EventEffect,
   EventOption,
+  PendingCelebration,
+  CelebrationGroup,
 } from '../types'
 import {
   AGES_BY_MODE,
@@ -18,6 +20,7 @@ import {
   computeIndividualAwards,
   randInt,
 } from '../engine/gameEngine'
+import { CELEBRATION_ORDER } from '../data/trophies'
 
 const INITIAL_OVR = 61
 
@@ -56,6 +59,7 @@ function createInitialState(player: Player): GameState {
     currentEvent: null,
     ageIndex: 0,
     isRetired: false,
+    pendingCelebrations: [],
   }
 }
 
@@ -134,6 +138,16 @@ function finalizePeriod(
     period.ovr
   )
 
+  // Only the celebration-worthy trophies from THIS period trigger an
+  // overlay; "first time" compares against every earlier period so a
+  // repeat All-Star selection gets a different phrase than the first one.
+  const newCelebrations: PendingCelebration[] = CELEBRATION_ORDER.filter((t) => period.trophies.includes(t)).map(
+    (trophy) => ({
+      trophy,
+      isFirstTime: !prev.careerHistory.some((p) => p.trophies.includes(trophy)),
+    })
+  )
+
   const nextState: GameState = {
     ...prev,
     currentTeam: period.team,
@@ -148,6 +162,10 @@ function finalizePeriod(
     careerHistory,
     nationalTeam,
     currentAge: age,
+    pendingCelebrations:
+      newCelebrations.length > 0
+        ? [...prev.pendingCelebrations, { id: careerHistory.length, items: newCelebrations }]
+        : prev.pendingCelebrations,
   }
 
   if (isLastAge) {
@@ -247,9 +265,16 @@ export function useGameState() {
     })
   }
 
+  function dismissCelebration() {
+    setState((prev) => {
+      if (!prev || prev.pendingCelebrations.length === 0) return prev
+      return { ...prev, pendingCelebrations: prev.pendingCelebrations.slice(1) }
+    })
+  }
+
   function reset() {
     setState(null)
   }
 
-  return { state, startGame, chooseOption, resolveEvent, reset }
+  return { state, startGame, chooseOption, resolveEvent, dismissCelebration, reset }
 }

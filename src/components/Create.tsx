@@ -8,6 +8,7 @@ import PositionCourt from './PositionCourt'
 
 interface CreateProps {
   onSubmit: (player: Player) => void
+  initialPlayer?: Player | null
 }
 
 const MODES: { id: Mode; label: string; description: string; icon: string }[] = [
@@ -16,13 +17,15 @@ const MODES: { id: Mode; label: string; description: string; icon: string }[] = 
   { id: 'intenso', label: 'Intenso', description: 'Decisiones cada 1 año · 19 tramos', icon: '🔥' },
 ]
 
-export default function Create({ onSubmit }: CreateProps) {
-  const [lastName, setLastName] = useState('')
-  const [number, setNumber] = useState(23)
-  const [position, setPosition] = useState<Position>('SG')
-  const [nationality, setNationality] = useState<Nationality>(NATIONALITIES[0])
-  const [hand, setHand] = useState<Hand>('diestro')
-  const [mode, setMode] = useState<Mode>('normal')
+export default function Create({ onSubmit, initialPlayer }: CreateProps) {
+  const [lastName, setLastName] = useState(initialPlayer?.lastName ?? '')
+  const [number, setNumber] = useState(initialPlayer?.number ?? 23)
+  const [position, setPosition] = useState<Position>(initialPlayer?.position ?? 'SG')
+  const [nationality, setNationality] = useState<Nationality>(
+    (initialPlayer && NATIONALITIES.find((n) => n.code === initialPlayer.code)) ?? NATIONALITIES[0]
+  )
+  const [hand, setHand] = useState<Hand>(initialPlayer?.hand ?? 'diestro')
+  const [mode, setMode] = useState<Mode>(initialPlayer?.mode ?? 'normal')
 
   const selectedPosition = POSITIONS.find((p) => p.id === position)!
 

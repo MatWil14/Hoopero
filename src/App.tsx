@@ -7,28 +7,31 @@ import GameLayout from './components/GameLayout'
 import Decision from './components/Decision'
 import EventScreen from './components/EventScreen'
 import Summary from './components/Summary'
+import AwardCelebration from './components/AwardCelebration'
 
 type LocalPhase = 'home' | 'create'
 
 export default function App() {
   const [localPhase, setLocalPhase] = useState<LocalPhase>('home')
-  const { state, startGame, chooseOption, resolveEvent, reset } = useGameState()
+  const [lastPlayer, setLastPlayer] = useState<Player | null>(null)
+  const { state, startGame, chooseOption, resolveEvent, dismissCelebration, reset } = useGameState()
 
+  let content
   if (!state) {
-    if (localPhase === 'home') {
-      return <Home onStart={() => setLocalPhase('create')} />
-    }
-    return (
-      <Create
-        onSubmit={(player: Player) => {
-          startGame(player)
-        }}
-      />
-    )
-  }
-
-  if (state.phase === 'summary') {
-    return (
+    content =
+      localPhase === 'home' ? (
+        <Home onStart={() => setLocalPhase('create')} />
+      ) : (
+        <Create
+          initialPlayer={lastPlayer}
+          onSubmit={(player: Player) => {
+            setLastPlayer(player)
+            startGame(player)
+          }}
+        />
+      )
+  } else if (state.phase === 'summary') {
+    content = (
       <Summary
         state={state}
         onRestart={() => {
@@ -37,20 +40,35 @@ export default function App() {
         }}
       />
     )
+  } else {
+    content = (
+      <GameLayout state={state}>
+        {state.phase === 'decision' && state.currentDecision && (
+          <Decision
+            decision={state.currentDecision}
+            onChoose={chooseOption}
+            narrative={state.careerHistory[state.careerHistory.length - 1]?.narrative}
+          />
+        )}
+        {state.phase === 'event' && state.currentEvent && (
+          <EventScreen event={state.currentEvent} onChoose={resolveEvent} />
+        )}
+      </GameLayout>
+    )
   }
 
+  const celebrationGroup = state?.pendingCelebrations[0]
+
   return (
-    <GameLayout state={state}>
-      {state.phase === 'decision' && state.currentDecision && (
-        <Decision
-          decision={state.currentDecision}
-          onChoose={chooseOption}
-          narrative={state.careerHistory[state.careerHistory.length - 1]?.narrative}
+    <>
+      {content}
+      {celebrationGroup && (
+        <AwardCelebration
+          key={celebrationGroup.id}
+          celebrations={celebrationGroup.items}
+          onDismiss={dismissCelebration}
         />
       )}
-      {state.phase === 'event' && state.currentEvent && (
-        <EventScreen event={state.currentEvent} onChoose={resolveEvent} />
-      )}
-    </GameLayout>
+    </>
   )
 }

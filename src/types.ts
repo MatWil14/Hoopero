@@ -127,6 +127,19 @@ export interface GameEvent {
   isEligible?: (state: GameState) => boolean
 }
 
+export interface PendingCelebration {
+  trophy: TrophyName
+  isFirstTime: boolean
+}
+
+// One overlay's worth of celebrations — every celebration-worthy trophy
+// earned in a single period. `id` is unique per period (unlike the trophy
+// names, which can repeat across periods) so React can key the overlay.
+export interface CelebrationGroup {
+  id: number
+  items: PendingCelebration[]
+}
+
 export interface GameState {
   player: Player
   currentAge: number
@@ -147,4 +160,5 @@ export interface GameState {
   currentEvent: GameEvent | null
   ageIndex: number
   isRetired: boolean
+  pendingCelebrations: CelebrationGroup[]
 }
