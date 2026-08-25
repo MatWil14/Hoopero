@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { GameState } from '../types'
+import type { CareerPeriod, GameState, Team, Trophy } from '../types'
 import TeamLogo from './TeamLogo'
 import TrophyIcon from './TrophyIcon'
 import FlagIcon from './FlagIcon'
@@ -8,6 +8,53 @@ import Timeline from './Timeline'
 interface SummaryProps {
   state: GameState
   onRestart: () => void
+}
+
+interface TeamStint {
+  team: Team
+  ageStart: number
+  ageEnd: number
+  gp: number
+  ppg: number
+  rpg: number
+  apg: number
+  ovr: number
+  trophies: Trophy[]
+}
+
+// Groups consecutive career periods spent at the same team into one stint.
+// A player who leaves and later re-signs with the same team gets two
+// separate stints, since the runs aren't consecutive.
+function groupCareerByTeam(careerHistory: CareerPeriod[]): TeamStint[] {
+  const runs: CareerPeriod[][] = []
+  for (const period of careerHistory) {
+    const lastRun = runs[runs.length - 1]
+    const lastPeriod = lastRun?.[lastRun.length - 1]
+    if (lastPeriod && lastPeriod.team.abbr === period.team.abbr && lastPeriod.team.name === period.team.name) {
+      lastRun.push(period)
+    } else {
+      runs.push([period])
+    }
+  }
+
+  return runs.map((periods) => {
+    const gp = periods.reduce((sum, p) => sum + p.gp, 0)
+    const ptsSum = periods.reduce((sum, p) => sum + p.ppg * p.gp, 0)
+    const rebSum = periods.reduce((sum, p) => sum + p.rpg * p.gp, 0)
+    const astSum = periods.reduce((sum, p) => sum + p.apg * p.gp, 0)
+    const lastPeriod = periods[periods.length - 1]
+    return {
+      team: lastPeriod.team,
+      ageStart: periods[0].age,
+      ageEnd: lastPeriod.ageEnd,
+      gp,
+      ppg: gp > 0 ? ptsSum / gp : 0,
+      rpg: gp > 0 ? rebSum / gp : 0,
+      apg: gp > 0 ? astSum / gp : 0,
+      ovr: lastPeriod.ovr,
+      trophies: periods.flatMap((p) => p.trophies),
+    }
+  })
 }
 
 function legacyLine(peakOvr: number): string {
@@ -23,6 +70,7 @@ export default function Summary({ state, onRestart }: SummaryProps) {
   const careerPpg = state.totalGP > 0 ? state.totalPTS / state.totalGP : 0
   const careerRpg = state.totalGP > 0 ? state.totalREB / state.totalGP : 0
   const careerApg = state.totalGP > 0 ? state.totalAST / state.totalGP : 0
+  const teamStints = groupCareerByTeam(state.careerHistory)
 
   function scrollToTimeline() {
     timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -115,38 +163,42 @@ export default function Summary({ state, onRestart }: SummaryProps) {
         <div className="mb-4">
           <div className="text-xs uppercase tracking-wide text-gray-500 mb-3">Trayectoria</div>
           <div className="flex gap-4 overflow-x-auto pb-2">
-            {state.careerHistory.map((period, idx) => (
+            {teamStints.map((stint, idx) => (
               <div
                 key={idx}
-                className="w-52 shrink-0 rounded-xl border border-gray-800 p-4"
-                style={{ background: `linear-gradient(160deg, ${period.team.color}33, #111111 75%)` }}
+                className="w-56 shrink-0 rounded-xl border border-gray-800 p-4"
+                style={{ background: `linear-gradient(160deg, ${stint.team.color}33, #111111 75%)` }}
               >
                 <div className="flex flex-col items-center text-center gap-2 mb-3">
-                  <TeamLogo team={period.team} size={48} />
-                  {period.trophies.length > 0 && (
+                  <TeamLogo team={stint.team} size={48} />
+                  {stint.trophies.length > 0 && (
                     <div className="flex items-center gap-1 flex-wrap justify-center">
-                      {period.trophies.map((t, i) => (
+                      {stint.trophies.map((t, i) => (
                         <TrophyIcon key={i} trophy={t} size={16} />
                       ))}
                     </div>
                   )}
                 </div>
-                <div className="font-bold text-sm text-center truncate mb-1">{period.team.name}</div>
+                <div className="font-bold text-sm text-center truncate mb-1">{stint.team.name}</div>
                 <div className="text-[11px] text-gray-500 text-center mb-3">
-                  {period.age}–{period.ageEnd} años
+                  {stint.ageStart}–{stint.ageEnd} años
                 </div>
-                <div className="grid grid-cols-3 gap-1 text-center">
+                <div className="grid grid-cols-4 gap-1 text-center">
                   <div>
                     <div className="text-[10px] text-gray-500 uppercase">PJ</div>
-                    <div className="font-bold text-sm">{period.gp}</div>
+                    <div className="font-bold text-sm">{stint.gp}</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-gray-500 uppercase">PPG</div>
-                    <div className="font-bold text-sm">{period.ppg.toFixed(1)}</div>
+                    <div className="font-bold text-sm">{stint.ppg.toFixed(1)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-gray-500 uppercase">RPG/APG</div>
+                    <div className="font-bold text-sm">{stint.rpg.toFixed(1)}/{stint.apg.toFixed(1)}</div>
                   </div>
                   <div>
                     <div className="text-[10px] text-gray-500 uppercase">OVR</div>
-                    <div className="font-bold text-sm text-orange-400">{period.ovr}</div>
+                    <div className="font-bold text-sm text-orange-400">{stint.ovr}</div>
                   </div>
                 </div>
               </div>

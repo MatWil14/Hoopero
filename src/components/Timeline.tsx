@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CareerPeriod } from '../types'
 import TeamLogo from './TeamLogo'
 import TrophyIcon from './TrophyIcon'
@@ -76,8 +76,15 @@ function TimelineRow({ period }: { period: CareerPeriod }) {
 }
 
 export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [careerHistory.length, nextAge])
+
   return (
-    <div className="h-full overflow-y-auto">
+    <div ref={containerRef} className="h-full overflow-y-auto">
       <div className="min-w-[720px]">
         <div className="grid grid-cols-[70px_1fr_70px_60px_60px_60px_60px_110px] gap-2 px-4 py-2 text-[11px] uppercase tracking-wide text-gray-500 border-b border-gray-800 sticky top-0 bg-bgprimary z-10">
           <div>Edad</div>
@@ -106,6 +113,8 @@ export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
             <div />
           </div>
         )}
+
+        <div ref={bottomRef} />
       </div>
     </div>
   )

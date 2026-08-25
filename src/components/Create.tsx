@@ -19,7 +19,7 @@ const MODES: { id: Mode; label: string; description: string; icon: string }[] = 
 
 export default function Create({ onSubmit, initialPlayer }: CreateProps) {
   const [lastName, setLastName] = useState(initialPlayer?.lastName ?? '')
-  const [number, setNumber] = useState(initialPlayer?.number ?? 23)
+  const [numberInput, setNumberInput] = useState(String(initialPlayer?.number ?? 23))
   const [position, setPosition] = useState<Position>(initialPlayer?.position ?? 'SG')
   const [nationality, setNationality] = useState<Nationality>(
     (initialPlayer && NATIONALITIES.find((n) => n.code === initialPlayer.code)) ?? NATIONALITIES[0]
@@ -29,13 +29,18 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
 
   const selectedPosition = POSITIONS.find((p) => p.id === position)!
 
-  const canSubmit = lastName.trim().length > 0 && number >= 1 && number <= 99
+  const numberValue = Number(numberInput)
+  const numberIsEmpty = numberInput.trim() === ''
+  const numberInRange = !numberIsEmpty && Number.isInteger(numberValue) && numberValue >= 0 && numberValue <= 99
+  const numberError = !numberIsEmpty && !numberInRange ? 'Número inválido (0-99)' : null
+
+  const canSubmit = lastName.trim().length > 0 && numberInRange
 
   function handleSubmit() {
     if (!canSubmit) return
     onSubmit({
       lastName: lastName.trim(),
-      number,
+      number: numberValue,
       position,
       nationality: nationality.name,
       flag: nationality.flag,
@@ -56,7 +61,7 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
           {/* Panel izquierdo — preview */}
           <div className="bg-bgcard border border-gray-800 rounded-2xl p-6 flex flex-col items-center justify-center h-full">
             <div className="text-xs uppercase tracking-wide text-gray-500 mb-4 self-start">Preview</div>
-            <JerseyPreview lastName={lastName} number={number} position={position} />
+            <JerseyPreview lastName={lastName} number={numberIsEmpty ? 0 : numberValue} position={position} />
           </div>
 
           {/* Panel central — identidad */}
@@ -76,12 +81,15 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
                 <label className="block text-xs uppercase tracking-wide text-gray-500 mb-1">Dorsal</label>
                 <input
                   type="number"
-                  min={1}
+                  min={0}
                   max={99}
-                  value={number}
-                  onChange={(e) => setNumber(clampNumber(e.target.value))}
-                  className="w-full bg-[#0a0a0a] border border-gray-800 rounded-lg px-3 py-2 outline-none focus:border-accent"
+                  value={numberInput}
+                  onChange={(e) => setNumberInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  className={`w-full bg-[#0a0a0a] border rounded-lg px-3 py-2 outline-none focus:border-accent ${
+                    numberError ? 'border-red-500' : 'border-gray-800'
+                  }`}
                 />
+                {numberError && <p className="text-red-500 text-xs mt-1">{numberError}</p>}
               </div>
               <NationalitySelector value={nationality} onChange={setNationality} />
               <div>
@@ -152,10 +160,4 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
       </div>
     </div>
   )
-}
-
-function clampNumber(raw: string): number {
-  const n = parseInt(raw, 10)
-  if (Number.isNaN(n)) return 1
-  return Math.min(99, Math.max(1, n))
 }
