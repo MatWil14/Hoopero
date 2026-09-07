@@ -80,6 +80,7 @@ export default function Timeline({ careerHistory, nextAge }: TimelineProps) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (nextAge === null) return
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [careerHistory.length, nextAge])
 

@@ -24,6 +24,7 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
   const [nationality, setNationality] = useState<Nationality>(
     (initialPlayer && NATIONALITIES.find((n) => n.code === initialPlayer.code)) ?? NATIONALITIES[0]
   )
+  const [hoverNationality, setHoverNationality] = useState<Nationality | null>(null)
   const [hand, setHand] = useState<Hand>(initialPlayer?.hand ?? 'diestro')
   const [mode, setMode] = useState<Mode>(initialPlayer?.mode ?? 'normal')
 
@@ -61,7 +62,12 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
           {/* Panel izquierdo — preview */}
           <div className="bg-bgcard border border-gray-800 rounded-2xl p-6 flex flex-col items-center justify-center h-full">
             <div className="text-xs uppercase tracking-wide text-gray-500 mb-4 self-start">Preview</div>
-            <JerseyPreview lastName={lastName} number={numberIsEmpty ? 0 : numberValue} position={position} />
+            <JerseyPreview
+              lastName={lastName}
+              number={numberIsEmpty ? 0 : numberValue}
+              position={position}
+              colors={(hoverNationality ?? nationality).colors}
+            />
           </div>
 
           {/* Panel central — identidad */}
@@ -73,7 +79,7 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
                 <input
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value.slice(0, 16))}
-                  placeholder="Ej: Wilde"
+                  placeholder="Ej: James"
                   className="w-full bg-[#0a0a0a] border border-gray-800 rounded-lg px-3 py-2 outline-none focus:border-accent"
                 />
               </div>
@@ -91,7 +97,7 @@ export default function Create({ onSubmit, initialPlayer }: CreateProps) {
                 />
                 {numberError && <p className="text-red-500 text-xs mt-1">{numberError}</p>}
               </div>
-              <NationalitySelector value={nationality} onChange={setNationality} />
+              <NationalitySelector value={nationality} onChange={setNationality} onHoverChange={setHoverNationality} />
               <div>
                 <label className="block text-xs uppercase tracking-wide text-gray-500 mb-1">Mano hábil</label>
                 <div className="flex gap-2">

@@ -5,9 +5,10 @@ import FlagIcon from './FlagIcon'
 interface NationalitySelectorProps {
   value: Nationality
   onChange: (n: Nationality) => void
+  onHoverChange?: (n: Nationality | null) => void
 }
 
-export default function NationalitySelector({ value, onChange }: NationalitySelectorProps) {
+export default function NationalitySelector({ value, onChange, onHoverChange }: NationalitySelectorProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
@@ -21,6 +22,7 @@ export default function NationalitySelector({ value, onChange }: NationalitySele
   function close() {
     setOpen(false)
     setQuery('')
+    onHoverChange?.(null)
   }
 
   return (
@@ -48,7 +50,7 @@ export default function NationalitySelector({ value, onChange }: NationalitySele
               placeholder="Buscar país..."
               className="w-full bg-transparent border-b border-gray-800 px-3 py-2 outline-none text-sm"
             />
-            <div className="max-h-56 overflow-y-auto">
+            <div className="max-h-56 overflow-y-auto" onMouseLeave={() => onHoverChange?.(null)}>
               {filtered.map((n) => (
                 <button
                   key={n.name}
@@ -57,6 +59,7 @@ export default function NationalitySelector({ value, onChange }: NationalitySele
                     onChange(n)
                     close()
                   }}
+                  onMouseEnter={() => onHoverChange?.(n)}
                   className={`w-full text-left px-3 py-2 text-sm hover:bg-bgcardhover flex items-center gap-2 ${
                     n.name === value.name ? 'text-accent' : ''
                   }`}

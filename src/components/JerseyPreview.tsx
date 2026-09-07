@@ -1,10 +1,10 @@
 import type { Position } from '../types'
-import { POSITION_COLORS } from '../data/positions'
 
 interface JerseyPreviewProps {
   lastName: string
   number: number | string
   position: Position
+  colors: { primary: string; secondary: string }
 }
 
 function shadeColor(hex: string, percent: number) {
@@ -24,8 +24,7 @@ function shadeColor(hex: string, percent: number) {
   return `#${newColor}`
 }
 
-export default function JerseyPreview({ lastName, number, position }: JerseyPreviewProps) {
-  const colors = POSITION_COLORS[position]
+export default function JerseyPreview({ lastName, number, position, colors }: JerseyPreviewProps) {
   const displayName = lastName.toUpperCase() || 'TU NOMBRE'
   const displayNumber = number === '' || number == null ? '00' : number
   const gradientId = `jerseyGrad-${position}`
