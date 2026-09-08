@@ -1,0 +1,253 @@
+/* HeroIntro — maquinaria de animación de la entrada del hero.
+ * Layout, tipografía, color y copy salen de Home.tsx / los tokens del proyecto.
+ * Aquí solo viven keyframes + posicionamiento de las capas transitorias.
+ * Todo lo animado es transform / opacity. Nada de top/left/width/height animados. */
+
+/* El punto del wordmark: círculo inline-block que apoya en la baseline,
+ * oculto hasta el swap a 1.90s. Diámetro en em -> escala con el font-size del <h1>. */
+.dot {
+  display: inline-block;
+  width: 0.15em;
+  height: 0.15em;
+  margin-left: 0.06em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: baseline;
+  transform-origin: bottom center;
+  opacity: 0;
+  animation:
+    dotIn 1ms linear calc(1900ms * var(--k)) forwards,
+    dotSettle calc(130ms * var(--k)) cubic-bezier(0.2, 0.7, 0.3, 1) calc(1900ms * var(--k)) forwards;
+}
+
+/* Subtítulo y CTA entran al final. Solo opacity/transform: la tipografía y el
+ * color los ponen las clases de Tailwind en el markup. */
+.sub {
+  opacity: 0;
+  animation: subIn calc(300ms * var(--k)) cubic-bezier(0.2, 0.6, 0.3, 1) calc(2300ms * var(--k)) forwards;
+}
+.cta {
+  opacity: 0;
+  animation: ctaIn calc(250ms * var(--k)) cubic-bezier(0.2, 0.6, 0.3, 1) calc(2500ms * var(--k)) forwards;
+}
+
+/* Capa decorativa: línea + nodos + labels. Handoff encadenado con el subtítulo:
+   fade a 2.00s / 250ms -> invisible a 2.25s, antes de que el subtítulo entre a
+   2.30s. Se desmonta a 2.35s. Nunca coexisten con opacidad > 0. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  animation: overlayOut calc(250ms * var(--k)) ease calc(2000ms * var(--k)) forwards;
+}
+
+.line {
+  position: absolute;
+  left: var(--lx0, 0px);
+  top: calc(var(--line-y, 50%) - 1px);
+  width: var(--span, 720px);
+  height: 2px;
+  overflow: visible;
+}
+.line path {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: lineDraw calc(1480ms * var(--k)) linear calc(300ms * var(--k)) forwards;
+}
+
+.node {
+  position: absolute;
+  top: var(--line-y, 50%);
+}
+.tick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 8px;
+  background: var(--accent);
+  opacity: 0.55;
+  transform-origin: top center;
+  transform: translateX(-50%) scaleY(0);
+  animation: tickIn calc(120ms * var(--k)) cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+.ring {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0);
+  animation: ringOut calc(400ms * var(--k)) cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+.label {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #4b5563;
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px);
+  animation: labelIn calc(200ms * var(--k)) cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+/* Nuestro wordmark es text-7xl (72px), no los 216px del artboard: --span ~237px
+   y los 5 labels casi se tocan en desktop. Se escalonan en vertical — pares
+   (nodos 1·3·5) en top 20px, impares (nodos 2·4) 14px más abajo — sin tocar
+   --span, FRACS ni el timing. */
+[data-node='2'] [data-label],
+[data-node='4'] [data-label] {
+  top: 34px;
+}
+
+/* Pelota: ballAnchor (posición del punto) > ballFade > ballX > ballY > ballSquash > ball.
+ * Se desmonta a 1.95s, justo cuando aparece el punto real. */
+.ballAnchor {
+  position: absolute;
+  left: var(--dot-x, 50%);
+  top: var(--line-y, 50%);
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ballFade {
+  animation: ballOut 1ms linear calc(1900ms * var(--k)) forwards;
+}
+.ballX,
+.ballY,
+.ballSquash {
+  will-change: transform;
+}
+.ballX {
+  animation: ballX calc(1400ms * var(--k)) linear calc(500ms * var(--k)) backwards;
+}
+.ballY {
+  animation: ballY calc(1400ms * var(--k)) linear calc(500ms * var(--k)) backwards;
+}
+.ballSquash {
+  transform-origin: bottom center;
+  animation: ballSquash calc(1400ms * var(--k)) linear calc(500ms * var(--k)) backwards;
+}
+.ball {
+  width: var(--dot-d, 26px);
+  height: var(--dot-d, 26px);
+  margin-left: calc(var(--dot-d, 26px) / -2);
+  margin-top: calc(var(--dot-d, 26px) * -1);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@keyframes lineDraw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* vertical: alturas 100 / 62 / 38 / 22 / 12 % de --h0
+   easing asimétrico — caída cubic-bezier(.7,0,.9,.4) · subida cubic-bezier(.2,.6,.3,1) */
+@keyframes ballY {
+  0%     { transform: translateY(calc(var(--h0) * -1));    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  18.57% { transform: translateY(0);                       animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); }
+  34.29% { transform: translateY(calc(var(--h0) * -0.62)); animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  47.14% { transform: translateY(0);                       animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); }
+  59.29% { transform: translateY(calc(var(--h0) * -0.38)); animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  69.29% { transform: translateY(0);                       animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); }
+  77.86% { transform: translateY(calc(var(--h0) * -0.22)); animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  85.71% { transform: translateY(0);                       animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1); }
+  92.14% { transform: translateY(calc(var(--h0) * -0.12)); animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  100%   { transform: translateY(0); }
+}
+
+/* horizontal: nodos en 10 / 33 / 56 / 79 / 100 % de --span (0 = el punto final) */
+@keyframes ballX {
+  0%     { transform: translateX(calc(var(--span) * -0.90 - 190px)); }
+  18.57% { transform: translateX(calc(var(--span) * -0.90)); }
+  34.29% { transform: translateX(calc(var(--span) * -0.785)); }
+  47.14% { transform: translateX(calc(var(--span) * -0.67)); }
+  59.29% { transform: translateX(calc(var(--span) * -0.555)); }
+  69.29% { transform: translateX(calc(var(--span) * -0.44)); }
+  77.86% { transform: translateX(calc(var(--span) * -0.325)); }
+  85.71% { transform: translateX(calc(var(--span) * -0.21)); }
+  92.14% { transform: translateX(calc(var(--span) * -0.105)); }
+  100%   { transform: translateX(0); }
+}
+
+/* squash: 60ms (4.29% de 1400ms) en cada impacto */
+@keyframes ballSquash {
+  0%, 17%       { transform: scale(1, 1); }
+  18.57%        { transform: scale(1.18, 0.82); }
+  22.86%, 45.5% { transform: scale(1, 1); }
+  47.14%        { transform: scale(1.18, 0.82); }
+  51.43%, 67.5% { transform: scale(1, 1); }
+  69.29%        { transform: scale(1.18, 0.82); }
+  73.57%, 84%   { transform: scale(1, 1); }
+  85.71%        { transform: scale(1.18, 0.82); }
+  90%, 98.5%    { transform: scale(1, 1); }
+  100%          { transform: scale(1.18, 0.82); }
+}
+
+@keyframes ballOut { to { opacity: 0; } }
+@keyframes dotIn { to { opacity: 1; } }
+@keyframes dotSettle {
+  from { transform: scale(1.18, 0.82); }
+  to { transform: scale(1, 1); }
+}
+@keyframes tickIn {
+  from { transform: translateX(-50%) scaleY(0); }
+  to { transform: translateX(-50%) scaleY(1); }
+}
+@keyframes ringOut {
+  from { transform: scale(0); opacity: 0.85; }
+  to { transform: scale(1); opacity: 0; }
+}
+@keyframes labelIn {
+  from { transform: translateX(-50%) translateY(4px); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+@keyframes overlayOut { to { opacity: 0; } }
+@keyframes subIn {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes ctaIn {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes heroFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* <768px: la línea de tiempo queda en DRAFT · ALL-STAR · RETIRO.
+   Las 5 picadas y sus 5 ticks se mantienen; solo se ocultan las etiquetas 2 y 4. */
+@media (max-width: 767px) {
+  [data-node='2'] [data-label],
+  [data-node='4'] [data-label] {
+    display: none;
+  }
+}
+
+/* prefers-reduced-motion: sin movimiento. Fade de 200ms, punto ya en su lugar.
+   La línea y los nodos no se renderizan (el componente no monta la overlay). */
+@media (prefers-reduced-motion: reduce) {
+  [data-anim] {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  [data-hero] {
+    animation: heroFade 0.2s ease both;
+  }
+  /* El ticker de Home.tsx corre `ticker 18s linear infinite` inline y no tiene
+     data-anim; hay que frenarlo aparte. !important para ganarle al style inline. */
+  [data-ticker] {
+    animation: none !important;
+  }
+}
